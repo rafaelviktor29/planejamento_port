@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TalentVector ATS — Blueprint de Engenharia & Tracker Diário (.NET 10 LTS + FastAPI)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: rgba(79, 70, 229, 0.12);
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.12);
+      --sky: #0284c7;
+      --sky-soft: rgba(2, 132, 199, 0.12);
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+      --sidebar-w: 288px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b0f19;
+      --surface: #111827;
+      --surface-2: #1a2234;
+      --border: #1f2937;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+      --primary: #6366f1;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.16);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.16);
+      --code-bg: #070b13;
+      --code-text: #e2e8f0;
+      --shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    code, pre { font-family: var(--font-mono); }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    /* Layout */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0;
+      width: var(--sidebar-w);
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s ease;
+    }
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 38px; height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { font-size: 11.5px; color: var(--text-soft); margin-top: 1px; }
+
+    .progress-box { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .progress-row { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; }
+    .progress-row strong { font-family: var(--font-mono); color: var(--primary); }
+    .progress-track {
+      width: 100%; height: 7px; border-radius: 99px;
+      background: var(--surface-2); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 99px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      width: 0%; transition: width 0.3s ease;
+    }
+    .progress-fill.green { background: var(--accent); }
+
+    .sidebar-nav {
+      flex: 1; overflow-y: auto; padding: 12px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .nav-btn {
+      width: 100%;
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px; font-weight: 500;
+      text-align: left; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: rgba(99, 102, 241, 0.28);
+      font-weight: 600;
+    }
+    .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+    .sidebar-footer {
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .main-wrapper {
+      margin-left: var(--sidebar-w);
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; flex: 1; }
+    .search-wrap { position: relative; flex: 1; max-width: 440px; }
+    .search-input {
+      width: 100%;
+      padding: 9px 14px 9px 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .search-icon {
+      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+      width: 15px; height: 15px; color: var(--text-soft); pointer-events: none;
+    }
+    .search-results {
+      position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      max-height: 320px; overflow-y: auto;
+      display: none; z-index: 50;
+    }
+    .search-results.open { display: block; }
+    .search-hit {
+      width: 100%; padding: 10px 14px;
+      border: none; border-bottom: 1px solid var(--border);
+      background: transparent; text-align: left; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12.5px;
+    }
+    .search-hit:last-child { border-bottom: none; }
+    .search-hit:hover { background: var(--surface-2); }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .mobile-menu-btn { display: none; }
+
+    .content {
+      width: 100%; max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 24px 60px;
+    }
+
+    .section-panel { display: none; animation: fadeIn 0.18s ease-out; }
+    .section-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Buttons & Badges */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 14px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary {
+      background: var(--primary); border-color: var(--primary); color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.08); color: #fff; }
+    .btn-danger {
+      background: var(--danger-soft); border-color: rgba(244, 63, 94, 0.3); color: var(--danger);
+    }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 99px;
+      font-size: 11px; font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); border-color: rgba(99, 102, 241, 0.25); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: rgba(16, 185, 129, 0.25); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(245, 158, 11, 0.25); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(244, 63, 94, 0.25); }
+    .badge-sky { background: var(--sky-soft); color: var(--sky); border-color: rgba(56, 189, 248, 0.25); }
+    .badge-neutral { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+
+    /* Cards & Grids */
+    .hero {
+      border-radius: 18px;
+      padding: 28px;
+      background: linear-gradient(135deg, var(--primary-soft), var(--surface) 55%, var(--accent-soft));
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      margin-bottom: 24px;
+    }
+    .hero h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.025em; margin-top: 10px; }
+    .hero p { font-size: 14px; color: var(--text-muted); margin-top: 8px; max-width: 780px; }
+
+    .section-title {
+      font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px;
+    }
+    .section-sub { font-size: 13.5px; color: var(--text-soft); margin-bottom: 22px; }
+    .sub-heading {
+      font-size: 15.5px; font-weight: 700; margin: 26px 0 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .sub-heading::before {
+      content: ""; width: 4px; height: 18px; border-radius: 4px; background: var(--primary);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-highlight {
+      border-color: rgba(99, 102, 241, 0.35);
+      background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 92%, var(--primary)));
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .stack-gap { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Code Blocks */
+    .code-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .code-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px; font-weight: 700;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px;
+      font-size: 12px;
+      line-height: 1.55;
+      overflow-x: auto;
+      max-height: 460px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      background: var(--surface);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    th {
+      padding: 11px 14px;
+      background: var(--surface-2);
+      color: var(--text-soft);
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Tabs & Filter Pills */
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pill {
+      padding: 7px 12px; border-radius: 10px;
+      font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-muted);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .pill:hover { border-color: var(--primary); color: var(--text); }
+    .pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* Roadmap Day Cards */
+    .day-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+    .day-card.done { border-color: rgba(16, 185, 129, 0.45); }
+    .day-head {
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      cursor: pointer;
+    }
+    .day-head:hover { background: var(--surface-2); }
+    .day-left { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+    .day-check {
+      width: 19px; height: 19px; margin-top: 2px;
+      accent-color: var(--accent); cursor: pointer; flex-shrink: 0;
+    }
+    .day-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+    .day-title { font-size: 14.5px; font-weight: 700; }
+    .day-card.done .day-title { text-decoration: line-through; color: var(--text-soft); }
+    .day-body {
+      display: none;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+    }
+    .day-body.open { display: block; }
+    .day-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .day-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; font-size: 12.5px;
+    }
+    .day-box h5 {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .linkedin-box {
+      padding: 10px 14px; border-radius: 10px;
+      background: var(--sky-soft); border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 12.5px; color: var(--sky); margin-bottom: 12px;
+    }
+    .day-note {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface);
+      font-size: 12.5px; resize: vertical; outline: none;
+    }
+    .day-note:focus { border-color: var(--primary); }
+
+    /* Checklist */
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 6px 0; font-size: 13px; cursor: pointer;
+    }
+    .check-item input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; }
+    .check-item.checked span { text-decoration: line-through; color: var(--text-soft); }
+
+    /* Simulator */
+    .sim-box {
+      border-radius: 16px;
+      padding: 22px;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      background: linear-gradient(135deg, var(--primary-soft), var(--surface) 60%, var(--accent-soft));
+    }
+    .sim-score {
+      font-family: var(--font-mono); font-size: 28px; font-weight: 800;
+      padding: 8px 18px; border-radius: 12px;
+      background: var(--primary); color: #fff;
+    }
+    .sim-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .sim-select {
+      padding: 5px 8px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      font-size: 12px;
+    }
+
+    /* SVG Container */
+    .svg-stage {
+      background: #070b13;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+    .svg-stage svg { width: 100%; min-width: 700px; height: auto; display: block; }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; box-shadow: var(--shadow);
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 70;
+      padding: 12px 18px; border-radius: 12px;
+      background: var(--text); color: var(--bg);
+      font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow);
+      display: none; align-items: center; gap: 8px;
+    }
+    .toast.show { display: flex; }
+
+    .sidebar-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 35;
+      background: rgba(0, 0, 0, 0.55);
+    }
+    .sidebar-backdrop.open { display: block; }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-wrapper { margin-left: 0; }
+      .mobile-menu-btn { display: inline-flex; }
+      .grid-3, .day-cols { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .topbar { padding: 10px 14px; }
+      .content { padding: 18px 14px 48px; }
+    }
+
+    /* Print / PDF */
+    .print-only { display: none; }
+    @media print {
+      :root, [data-theme="dark"] {
+        --bg: #ffffff; --surface: #ffffff; --surface-2: #f8fafc;
+        --border: #cbd5e1; --text: #0f172a; --text-muted: #334155; --text-soft: #475569;
+        --code-bg: #f8fafc; --code-text: #0f172a;
+      }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .main-wrapper { margin-left: 0 !important; }
+      .content { max-width: 100% !important; padding: 0 !important; }
+      .section-panel { display: block !important; page-break-before: always; }
+      .section-panel:first-of-type { page-break-before: avoid; }
+      .day-body { display: block !important; }
+      .card, .day-card, .code-card, .table-wrap { box-shadow: none !important; break-inside: avoid; }
+      pre { max-height: none !important; white-space: pre-wrap !important; word-break: break-word !important; border: 1px solid #cbd5e1; }
+      .svg-stage { background: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast -->
+  <div id="toast" class="toast no-print"></div>
+
+  <!-- Reset Modal -->
+  <div id="reset-modal" class="modal-backdrop no-print">
+    <div class="modal-card">
+      <h3 style="font-size:17px;font-weight:800;color:var(--danger);margin-bottom:8px;">Resetar todo o progresso?</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">
+        Isso apagará todos os checkboxes dos 50 dias, os pré-requisitos marcados e suas notas pessoais salvas em <code>talentvector_net10_v1</code>.
+      </p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button class="btn" id="cancel-reset">Cancelar</button>
+        <button class="btn btn-danger" id="confirm-reset">Sim, resetar tudo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for JSON import -->
+  <input type="file" id="import-json-input" accept="application/json" style="display:none;" />
+
+  <!-- Mobile Backdrop -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop no-print"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar no-print">
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-logo">TV</div>
+        <div>
+          <h1>TalentVector ATS</h1>
+          <p>.NET 10 LTS + C# 14 + FastAPI</p>
+        </div>
+      </div>
+      <div class="progress-box">
+        <div>
+          <div class="progress-row">
+            <span>Roteiro 50 Dias</span>
+            <strong id="prog-days-txt">0 / 50 (0%)</strong>
+          </div>
+          <div class="progress-track"><div id="prog-days-bar" class="progress-fill"></div></div>
+        </div>
+        <div>
+          <div class="progress-row">
+            <span>Pré-requisitos</span>
+            <strong id="prog-pre-txt" style="color:var(--accent);">0%</strong>
+          </div>
+          <div class="progress-track"><div id="prog-pre-bar" class="progress-fill green"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <nav id="sidebar-nav" class="sidebar-nav"></nav>
+
+    <div class="sidebar-footer">
+      <button id="btn-export-md" class="btn btn-primary" style="width:100%;">Baixar SPEC.md</button>
+      <button id="btn-print-pdf" class="btn" style="width:100%;">Exportar / Imprimir PDF</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-wrapper">
+    <header class="topbar no-print">
+      <div class="topbar-left">
+        <button id="mobile-menu-btn" class="btn btn-sm mobile-menu-btn" aria-label="Abrir menu">Menu</button>
+        <div class="search-wrap">
+          <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input id="global-search" class="search-input" type="text" placeholder="Buscar no blueprint (ex: C# 14, HybridCache, SSE, RN10, Dia 23)..." />
+          <div id="search-results" class="search-results"></div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-theme" class="btn btn-sm" title="Alternar Dark/Light">Tema</button>
+        <button id="btn-export-json" class="btn btn-sm" title="Exportar progresso JSON">Exportar JSON</button>
+        <button id="btn-import-json" class="btn btn-sm" title="Importar progresso JSON">Importar JSON</button>
+        <button id="btn-reset" class="btn btn-sm btn-danger">Resetar</button>
+      </div>
+    </header>
+
+    <!-- Print Cover -->
+    <div class="print-only" style="padding:20px 0;border-bottom:2px solid #0f172a;margin-bottom:24px;">
+      <h1 style="font-size:24px;font-weight:800;">TalentVector ATS — Blueprint de Engenharia & Tracker Diário (.NET 10 LTS + FastAPI)</h1>
+      <p style="font-size:12px;color:#475569;margin-top:4px;">.NET 10 LTS | C# 14 | ASP.NET Core 10 | EF Core 10 | PostgreSQL 17 + pgvector | RabbitMQ 4 | MinIO | FastAPI (Python 3.12+ & uv)</p>
+    </div>
+
+    <main class="content">
+      <section id="sec-overview" class="section-panel active"></section>
+      <section id="sec-roadmap" class="section-panel"></section>
+      <section id="sec-srs" class="section-panel"></section>
+      <section id="sec-rules" class="section-panel"></section>
+      <section id="sec-database" class="section-panel"></section>
+      <section id="sec-uml" class="section-panel"></section>
+      <section id="sec-contracts" class="section-panel"></section>
+    </main>
+  </div>
+
+<script>
+// ============================================================================
+// DATA: .NET 10 LTS + C# 14 + EF CORE 10 + FASTAPI COMPLETE SPECIFICATION
+// ============================================================================
+const STORAGE_KEY = 'talentvector_net10_v1';
+
+const NAV_ITEMS = [
+  { id: 'overview', label: '1. Visão Geral & Stack .NET 10', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6' },
+  { id: 'roadmap', label: '2. Tracker Diário (50 Dias)', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2m-6 9l2 2 4-4' },
+  { id: 'srs', label: '3. Levantamento de Requisitos', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+  { id: 'rules', label: '4. Regras de Negócio & Simulador', icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' },
+  { id: 'database', label: '5. Banco (PG 17 + EF Core 10)', icon: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4' },
+  { id: 'uml', label: '6. Diagramas UML & Arquitetura', icon: 'M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4' },
+  { id: 'contracts', label: '7. Contratos API, SSE & Docker', icon: 'M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' }
+];
+
+const PREREQUISITES = [
+  {
+    group: 'Ambiente & Ferramentas',
+    items: [
+      { id: 'p1', text: '.NET 10 SDK (LTS) instalado + dotnet ef tool v10' },
+      { id: 'p2', text: 'Python 3.12+ instalado + gerenciador ultra-rápido uv' },
+      { id: 'p3', text: 'Docker Engine / Docker Desktop + Docker Compose v2' },
+      { id: 'p4', text: 'DBeaver ou pgAdmin 4 para inspecionar PostgreSQL 17 + pgvector' },
+      { id: 'p5', text: 'Scalar UI (embutido no ASP.NET Core 10) + Bruno/Postman para testes HTTP' }
+    ]
+  },
+  {
+    group: '.NET 10 (LTS), C# 14 & EF Core 10',
+    items: [
+      { id: 'p6', text: 'C# 14: field keyword, Extension Members (extension(T)) e null-conditional assignment (?.=)' },
+      { id: 'p7', text: 'ASP.NET Core 10: Microsoft.AspNetCore.OpenApi (3.1) + Scalar.AspNetCore + AddValidation()' },
+      { id: 'p8', text: 'ASP.NET Core 10: HybridCache (L1/L2 anti-stampede) e TypedResults.ServerSentEvents (SSE)' },
+      { id: 'p9', text: 'EF Core 10: Named Query Filters (SoftDelete + TenantFilter), ComplexProperty().ToJson() e LeftJoin' },
+      { id: 'p10', text: 'Pgvector.EntityFrameworkCore v0.3+ (UseVector, CosineDistance) + Polly v8 Http.Resilience' }
+    ]
+  },
+  {
+    group: 'FastAPI (Python 3.12+) & Infraestrutura',
+    items: [
+      { id: 'p11', text: 'FastAPI com lifespan, Pydantic v2 e isolamento CPU-bound (def sync / asyncio.to_thread)' },
+      { id: 'p12', text: 'PyMuPDF (fitz) + sentence-transformers (MiniLM 384d + CrossEncoder)' },
+      { id: 'p13', text: 'FastStream / aio-pika + RabbitMQ 4 (Exchanges, Queues, DLQ e idempotência)' },
+      { id: 'p14', text: 'MinIO (S3) privado, validação de magic bytes (%PDF-) e Presigned URLs' },
+      { id: 'p15', text: 'Dataset oficial ESCO PT-BR (skills_pt.csv e broaderRelationsSkillPillar.csv)' }
+    ]
+  }
+];
+
+const MONOREPO_TREE = `talentvector-ats/
+├── Directory.Packages.props           # Central Package Management (.NET 10)
+├── docker-compose.yml                 # .NET 10, Postgres 17 (pgvector), RabbitMQ 4, MinIO, FastAPI
+├── .env.example
+├── docs/
+│   └── SPEC.md                        # Exportado diretamente deste Blueprint
+├── infra/
+│   └── seed-data/                     # CSVs ESCO PT-BR + ti_aliases.json
+├── src/
+│   ├── CoreApi/                       # ASP.NET Core 10 (Clean Architecture)
+│   │   ├── TalentVector.sln
+│   │   ├── TalentVector.Domain/       # Entidades C# 14 (field), Enums, Value Objects, State Machine
+│   │   ├── TalentVector.Application/  # UseCases, DTOs, FluentValidation, Interfaces
+│   │   ├── TalentVector.Infrastructure/ # EF Core 10, Named Query Filters, pgvector, MassTransit, MinIO, HybridCache
+│   │   ├── TalentVector.Api/          # Minimal APIs/Controllers, OpenAPI 3.1 + Scalar, SSE, IExceptionHandler
+│   │   └── TalentVector.Tests/        # xUnit + Testcontainers (pgvector:pg17)
+│   └── nlp-service/                   # FastAPI (Python 3.12+ com uv)
+│       ├── Dockerfile
+│       ├── pyproject.toml
+│       ├── uv.lock
+│       ├── app/
+│       │   ├── main.py                # FastAPI + lifespan (MiniLM + Cross-Encoder)
+│       │   ├── schemas.py             # Pydantic v2
+│       │   ├── pdf_parser.py          # PyMuPDF + chunking
+│       │   ├── matcher.py             # Exato/ESCO + Bi-Encoder + Cross-Encoder
+│       │   └── worker.py              # FastStream / aio-pika + DLQ
+│       └── tests/                     # pytest + httpx
+└── .github/workflows/ci.yml           # dotnet test (.NET 10) + uv run pytest + ruff`;
+
+const PHASES = [
+  { id: 'all', label: 'Todas (50 dias)' },
+  { id: 'p1', label: 'Fase 1 (1-12): Fundação .NET 10 & Domínio' },
+  { id: 'p2', label: 'Fase 2 (13-22): Segurança, Storage & ESCO' },
+  { id: 'p3', label: 'Fase 3 (23-32): FastAPI & NLP Local' },
+  { id: 'p4', label: 'Fase 4 (33-42): RabbitMQ, pgvector & SSE' },
+  { id: 'p5', label: 'Fase 5 (43-50): Cross-Encoder, Cache, Testes & Portfólio' }
+];
+
+const ROADMAP_DAYS = [
+  // FASE 1 (1-12)
+  { day: 1, phase: 'p1', stage: 'MVP', stacks: ['Infra/DB'], title: 'Monorepo + Docker Compose (Postgres 17 pgvector, RabbitMQ 4, MinIO)', study: 'Docker Compose networks, imagem pgvector/pgvector:pg17, RabbitMQ 4 Management e MinIO.', code: 'Criar estrutura do monorepo, .env.example e docker-compose.yml subindo Postgres 17 (pgvector), RabbitMQ 4 e MinIO.', dod: 'docker compose up -d sobe os 3 containers saudáveis e acessíveis.' },
+  { day: 2, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'Solution .NET 10 + Directory.Packages.props (CPM)', study: 'Central Package Management no .NET 10 e dependências da Clean Architecture em 4 projetos.', code: 'Criar TalentVector.sln com Domain, Application, Infrastructure e Api em net10.0 + Directory.Packages.props.', dod: 'dotnet build compila limpo em .NET 10 sem versões duplicadas nos .csproj.' },
+  { day: 3, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'OpenAPI 3.1 Nativo + Scalar + Health Checks', study: 'Microsoft.AspNetCore.OpenApi no ASP.NET Core 10 e Scalar.AspNetCore substituindo Swashbuckle.', code: 'Configurar AddOpenApi(), MapOpenApi(), MapScalarApiReference() e GET /health no Program.cs.', dod: 'Acessar /scalar/v1 exibe documentação OpenAPI 3.1 moderna e /health retorna 200 OK.' },
+  { day: 4, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'Entidades C# 14 (field keyword & Extension Members)', study: 'Palavra-chave field do C# 14, Extension Members (extension(T)) e null-conditional assignment (?.=).', code: 'Modelar Company, User (normalizando Email via field) e Job (com Vector? Embedding) no Domain.', dod: 'Entidades compilam em C# 14 sem backing fields manuais e com invariantes protegidas.' },
+  { day: 5, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'Entidades Application, History, MatchBreakdown & ESCO', study: 'Value Objects para JSONB (MatchBreakdown) e modelagem de grafos relacionais (SkillRelation).', code: 'Criar Application, ApplicationHistory, MatchBreakdown, Skill, SkillAlias, SkillRelation, RefreshToken e Enums.', dod: 'Todas as 10 entidades e enums do domínio estão modelados no projeto Domain.' },
+  { day: 6, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'Máquina de Estados do Funil em Application.TransitionTo()', study: 'Encapsulamento de transições válidas no domínio e proteção de estados terminais.', code: 'Implementar TransitionTo(newStage, actorRole, note) validando Applied->Screening->Interview->Offer->Hired, Rejected (nota >= 10 chars) e Withdrawn.', dod: 'Saltos inválidos (ex: Applied -> Hired) ou reprovação sem nota lançam DomainException.' },
+  { day: 7, phase: 'p1', stage: 'MVP', stacks: ['.NET 10', 'Infra/DB'], title: 'EF Core 10 DbContext + Named Query Filters + ToJson()', study: 'Named Query Filters do EF Core 10 (SoftDelete + TenantFilter) e ComplexProperty().ToJson() para jsonb.', code: 'Configurar AppDbContext com UseVector(), Named Query Filters, ComplexProperty(a => a.MatchBreakdown, b => b.ToJson()) e 1ª migration.', dod: 'dotnet ef database update cria todas as 10 tabelas no Postgres 17 com extensão vector ativa.', linkedin: 'Post #1: "Explorando EF Core 10 na prática: Named Query Filters para Multi-tenancy + Soft Delete e ComplexProperty().ToJson() com PostgreSQL 17".' },
+  { day: 8, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'Auditoria Automática com SaveChangesInterceptor', study: 'SaveChangesInterceptor do EF Core 10 e leitura do ChangeTracker para gerar histórico imutável.', code: 'Implementar AuditSaveChangesInterceptor gravando CreatedAt/UpdatedAt e inserindo ApplicationHistory a cada mudança de Stage.', dod: 'Mudar Stage e salvar grava automaticamente o registro de auditoria no banco.' },
+  { day: 9, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'Validação Nativa (.NET 10) + FluentValidation + ProblemDetails', study: 'AddValidation() do ASP.NET Core 10, FluentValidation para regras complexas e IExceptionHandler (RFC 9457).', code: 'Configurar GlobalExceptionHandler retornando ProblemDetails padronizado e validadores para criação de vagas.', dod: 'Erros de validação e de domínio retornam 400/404/422 em formato RFC 9457.' },
+  { day: 10, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'CRUD de Empresas e Vagas com Paginação', study: 'Minimal APIs tipadas (TypedResults), paginação com AsNoTracking() e ExecuteUpdateAsync simplificado do EF Core 10.', code: 'Criar endpoints POST/GET/PUT/PATCH para Companies e Jobs (incluindo JobSkills obrigatórias e desejáveis).', dod: 'Criar empresa, cadastrar vaga em Draft e listar vagas paginadas via Scalar.' },
+  { day: 11, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'Publicação e Ciclo de Vida de Vagas (RN04–RN06)', study: 'Regras de transição de status de vaga (Draft -> Open -> Paused -> Closed).', code: 'Implementar PATCH /api/v1/jobs/{id}/publish exigindo descrição >= 50 chars e >= 1 skill obrigatória.', dod: 'Tentar publicar vaga sem skills retorna 422 ProblemDetails.' },
+  { day: 12, phase: 'p1', stage: 'MVP', stacks: ['.NET 10'], title: 'Revisão da Fundação + Testes Unitários de Domínio (xUnit)', study: 'Testes unitários rápidos no projeto Domain sem banco de dados.', code: 'Escrever testes xUnit cobrindo C# 14 field normalization, Máquina de Estados e publicação de vagas.', dod: 'dotnet test passa 100% em verde na camada Domain.' },
+
+  // FASE 2 (13-22)
+  { day: 13, phase: 'p2', stage: 'MVP', stacks: ['.NET 10'], title: 'Autenticação JWT + Hashing BCrypt', study: 'Claims JWT (sub, email, role, company_id) e configuração de JwtBearer no ASP.NET Core 10.', code: 'Implementar POST /api/v1/auth/register e POST /api/v1/auth/login emitindo Access Token de 15 minutos.', dod: 'Login retorna JWT válido com claims de role e company_id.' },
+  { day: 14, phase: 'p2', stage: 'MVP', stacks: ['.NET 10'], title: 'Refresh Token Rotativo + Revogação', study: 'Rotação de Refresh Token com hash SHA-256 no banco e detecção de reuso.', code: 'Implementar POST /api/v1/auth/refresh e POST /api/v1/auth/logout usando ExecuteUpdateAsync do EF Core 10.', dod: 'Renovar token invalida o anterior; reutilizar token revogado retorna 401.' },
+  { day: 15, phase: 'p2', stage: 'MVP', stacks: ['.NET 10'], title: 'RBAC Policies + TenantFilter Automático', study: 'Integração do ICurrentUserService com o Named Query Filter "TenantFilter" do EF Core 10.', code: 'Criar policies (Candidate, Recruiter, CompanyAdmin) e validar isolamento automático entre Empresa A e Empresa B.', dod: 'Recrutador da Empresa A nunca enxerga vagas ou candidatos da Empresa B.' },
+  { day: 16, phase: 'p2', stage: 'MVP', stacks: ['.NET 10', 'Infra/DB'], title: 'MinIO Storage Service + Validação Magic Bytes & SHA-256', study: 'Leitura de magic bytes (%PDF-) em stream C# e cálculo de hash SHA-256 para evitar duplicidade.', code: 'Implementar MinioFileStorageService (upload privado, presigned URL 5 min) e validador de PDF (<= 5MB, %PDF-).', dod: 'Arquivo .txt renomeado para .pdf é rejeitado (400); PDF válido sobe ao MinIO.' },
+  { day: 17, phase: 'p2', stage: 'MVP', stacks: ['.NET 10'], title: 'Endpoint de Candidatura (POST /api/v1/jobs/{id}/applications)', study: 'Recebimento de IFormFile, verificação de duplicidade por (JobId, CandidateId) e SHA-256.', code: 'Criar endpoint de candidatura salvando PDF no MinIO e gravando Application em Pending.', dod: 'Candidatura funciona, impede duplicidade (409) e gera chave S3 segura.' },
+  { day: 18, phase: 'p2', stage: 'MVP', stacks: ['.NET 10'], title: 'Download Seguro (Presigned URL) & Movimentação no Funil', study: 'Presigned GET URLs temporárias e integração com Application.TransitionTo().', code: 'Criar GET /api/v1/applications/{id}/resume-url, PATCH /stage e GET /history.', dod: 'Recrutador abre PDF via URL temporária, move candidato e consulta histórico auditável.' },
+  { day: 19, phase: 'p2', stage: 'MVP', stacks: ['.NET 10', 'Infra/DB'], title: 'Importador CSV da Taxonomia ESCO PT-BR', study: 'Leitura em stream de CSVs oficiais da ESCO e bulk insert/upsert no PostgreSQL 17.', code: 'Baixar CSVs ESCO PT-BR e criar seeder populando skills, skill_aliases e skill_relations.', dod: 'Milhares de skills reais (TI, Finanças, Saúde, DevOps) populadas no PostgreSQL.', linkedin: 'Post #2: "Por que importei 14 mil skills da taxonomia europeia ESCO no PostgreSQL 17 em vez de manter um JSON manual de sinônimos".' },
+  { day: 20, phase: 'p2', stage: 'MVP', stacks: ['.NET 10'], title: 'Complemento de Aliases de TI + Autocomplete de Skills', study: 'Índices B-Tree/GIN para busca rápida de prefixos e aliases no PostgreSQL.', code: 'Adicionar 60 aliases de TI/DevOps (C#, .NET, K8s, EF Core) ao seed e criar GET /api/v1/skills?q=.', dod: 'Buscar "csharp" ou "k8s" retorna imediatamente a skill canônica e seus aliases.' },
+  { day: 21, phase: 'p2', stage: 'MVP', stacks: ['.NET 10'], title: 'Gestão de Sinônimos Customizados (CompanyAdmin)', study: 'Uso de IgnoreQueryFilters(["SoftDelete"]) quando necessário em rotas administrativas.', code: 'Criar POST /api/v1/skills/{id}/aliases para cadastrar sinônimos específicos sem redeploy.', dod: 'Novo alias salvo no banco aparece imediatamente no autocomplete.' },
+  { day: 22, phase: 'p2', stage: 'MVP', stacks: ['.NET 10'], title: 'Revisão do Core .NET 10 no Scalar com Bearer Auth', study: 'Configuração de segurança Bearer JWT no OpenAPI 3.1 do ASP.NET Core 10.', code: 'Adicionar esquema de autenticação no OpenAPI 3.1 e validar todos os fluxos da Fase 1 e 2 no Scalar.', dod: 'Core API 100% navegável e testável via Scalar UI.' },
+
+  // FASE 3 (23-32)
+  { day: 23, phase: 'p3', stage: 'MVP', stacks: ['FastAPI'], title: 'Setup do Microsserviço FastAPI com uv (Python 3.12+)', study: 'Gerenciamento de dependências com uv (uv init, uv add, uv.lock) e Dockerfile enxuto.', code: 'Criar src/nlp-service com FastAPI, pydantic-settings, GET /health e Dockerfile python:3.12-slim.', dod: 'uv run uvicorn app.main:app sobe em segundos e /health retorna 200 OK.' },
+  { day: 24, phase: 'p3', stage: 'MVP', stacks: ['FastAPI'], title: 'Lifespan + Bi-Encoder Local + POST /internal/v1/embeddings', study: 'Carregamento de modelo via lifespan e por que rotas CPU-bound usam def síncrono (threadpool).', code: 'Carregar paraphrase-multilingual-MiniLM-L12-v2 no startup e criar def POST /internal/v1/embeddings retornando 384 floats.', dod: 'Endpoint retorna 384 floats em < 80ms sem bloquear requisições paralelas a /health.', linkedin: 'Post #3: "FastAPI + ML em produção: usando uv, lifespan e threadpool para rodar embeddings locais sem travar o event loop".' },
+  { day: 25, phase: 'p3', stage: 'MVP', stacks: ['FastAPI'], title: 'Extração Limpa de PDF (PyMuPDF) + Chunking Inteligente', study: 'PyMuPDF (fitz) em memória e quebra de texto preservando frases e bullet points.', code: 'Criar app/pdf_parser.py extraindo texto limpo de bytes PDF e quebrando em chunks de 20 a 250 chars.', dod: 'Testar com 3 currículos PDF reais obtendo lista limpa de trechos.' },
+  { day: 26, phase: 'p3', stage: 'MVP', stacks: ['FastAPI'], title: 'Matcher Camada 1: Regex Segura + Aliases/Implicações ESCO', study: 'Lookaround regex (?<![a-zA-Z0-9_]) para C#, C++ e .NET sem falsos positivos.', code: 'Implementar match exato, por alias (score 1.0) e por implicação ESCO (score 0.85).', dod: 'Encontra "C#", ".NET" e "C++" com precisão sem confundir "C" dentro de "React".' },
+  { day: 27, phase: 'p3', stage: 'MVP', stacks: ['FastAPI'], title: 'Matcher Camada 2: Embeddings em Lote + Evidências', study: 'Matriz de similaridade de cosseno (util.cos_sim) e extração de argmax.', code: 'Encodar chunks e skills pendentes em lote, aplicar threshold (>= 0.55) e retornar frase exata de evidência.', dod: 'Vaga pedindo "Mensageria" encontra "filas RabbitMQ" no currículo e cita a frase.' },
+  { day: 28, phase: 'p3', stage: 'MVP', stacks: ['FastAPI'], title: 'POST /internal/v1/analyze-resume Integrado ao MinIO', study: 'SDK minio Python (get_object) e composição do pipeline completo com Pydantic v2.', code: 'Criar endpoint interno que baixa PDF do MinIO, roda Camadas 1+2 e devolve vetor 384d + breakdown.', dod: 'Chamada HTTP analisa PDF do MinIO e retorna JSON completo em < 3s.' },
+  { day: 29, phase: 'p3', stage: 'MVP', stacks: ['.NET 10', 'FastAPI'], title: 'Typed HttpClient .NET 10 + Polly v8 Resilience', study: 'Microsoft.Extensions.Http.Resilience (AddStandardResilienceHandler: Retry, Timeout, Circuit Breaker).', code: 'Implementar INlpClient no .NET 10 chamando o FastAPI na rede privada Docker.', dod: 'Falhas temporárias do FastAPI acionam retry exponencial e circuit breaker.' },
+  { day: 30, phase: 'p3', stage: 'MVP', stacks: ['.NET 10', 'FastAPI'], title: 'Vetorização Automática de Vagas (Job.Embedding)', study: 'Concatenação semântica (Título + Descrição + Skills) para vetorizar vagas.', code: 'Ao criar/editar vaga no .NET 10, chamar /internal/v1/embeddings e salvar Vector(384).', dod: 'Coluna jobs.embedding preenchida automaticamente no PostgreSQL 17.' },
+  { day: 31, phase: 'p3', stage: 'MVP', stacks: ['FastAPI'], title: 'Testes Unitários Python (pytest + httpx)', study: 'Testes de pipeline NLP, regex de símbolos e rotas FastAPI com TestClient/httpx.', code: 'Criar suite tests/ cobrindo regex C#/.NET, chunking de PDF e contrato Pydantic.', dod: 'uv run pytest passa 100% em verde.' },
+  { day: 32, phase: 'p3', stage: 'MVP', stacks: ['Infra/DB', 'FastAPI'], title: 'FastAPI no Docker Compose + Volume de Cache HuggingFace', study: 'Persistir cache de modelos HuggingFace em volume Docker para evitar redownload.', code: 'Adicionar nlp-service ao docker-compose.yml apenas na rede privada interna (sem porta pública).', dod: 'CoreApi acessa nlp-service:8000 internamente; host externo não acessa diretamente.' },
+
+  // FASE 4 (33-42)
+  { day: 33, phase: 'p4', stage: 'MVP', stacks: ['.NET 10', 'RabbitMQ'], title: 'Contratos de Eventos + MassTransit Raw JSON no .NET 10', study: 'Interoperabilidade MassTransit (.NET) ↔ Python usando UseRawJsonSerializer() e CorrelationId.', code: 'Criar records ResumeSubmittedEvent, ResumeProcessedEvent e ResumeProcessingFailedEvent + setup MassTransit.', dod: 'CoreApi conecta ao RabbitMQ 4 e declara a exchange talentvector.events.', linkedin: 'Post #4: "Integrando ASP.NET Core 10 (MassTransit) com Python (FastStream/aio-pika) via RabbitMQ 4 usando Raw JSON e CorrelationId".' },
+  { day: 34, phase: 'p4', stage: 'MVP', stacks: ['.NET 10', 'RabbitMQ'], title: 'Upload Assíncrono + Resposta 202 Accepted', study: 'Padrão Asynchronous Request-Reply (202 Accepted) com Location header.', code: 'Atualizar POST /jobs/{id}/applications para publicar ResumeSubmittedEvent (com skills+aliases ESCO) e retornar 202.', dod: 'Upload responde 202 em < 150ms e mensagem aparece na fila nlp.resume.submitted.' },
+  { day: 35, phase: 'p4', stage: 'MVP', stacks: ['FastAPI', 'RabbitMQ'], title: 'Worker Python (FastStream / aio-pika) com asyncio.to_thread', study: 'prefetch_count=1 para controle de carga CPU e asyncio.to_thread para não travar heartbeat AMQP.', code: 'Implementar app/worker.py consumindo nlp.resume.submitted, rodando análise e publicando ResumeProcessedEvent.', dod: 'Worker consome do RabbitMQ, processa PDF no MinIO e publica resultado na fila de retorno.' },
+  { day: 36, phase: 'p4', stage: 'MVP', stacks: ['FastAPI', 'RabbitMQ'], title: 'Dead-Letter Queue (DLQ) e Tratamento de PDFs Corrompidos', study: 'Configuração de DLX/DLQ no RabbitMQ 4 e publicação de ResumeProcessingFailedEvent.', code: 'Configurar nlp.resume.submitted.dlq e tratar PDFs inválidos/com senha sem loop infinito.', dod: 'PDF corrompido gera evento Failed com motivo claro e não trava o worker.' },
+  { day: 37, phase: 'p4', stage: 'MVP', stacks: ['.NET 10', 'RabbitMQ'], title: 'Consumer .NET 10 Idempotente + Cálculo Match Score', study: 'Verificação de EventId (idempotência) e cálculo ponderado 50% Obrigatórias + 20% Desejáveis + 30% Global.', code: 'Implementar ResumeProcessedConsumer salvando MatchScore, MatchBreakdown (jsonb) e ResumeEmbedding (384d).', dod: 'Fluxo completo Pending -> Processing -> Ready grava score e evidências no Postgres 17.' },
+  { day: 38, phase: 'p4', stage: 'MVP', stacks: ['.NET 10', 'Infra/DB'], title: 'Busca Semântica Híbrida (pgvector + EF Core 10 LeftJoin)', study: 'CosineDistance() do Pgvector.EntityFrameworkCore + novo operador LeftJoin do EF Core 10.', code: 'Criar GET /api/v1/search/candidates combinando filtros SQL (CompanyId, Stage, MinScore) com distância de cosseno.', dod: 'Buscar "experiência com filas e SQL" rankeia candidatos por significado real em < 100ms.', linkedin: 'Post #5: "Busca Semântica Híbrida no PostgreSQL 17 com pgvector + EF Core 10 (CosineDistance + LeftJoin) sem depender de APIs pagas".' },
+  { day: 39, phase: 'p4', stage: 'MVP', stacks: ['.NET 10'], title: 'Notificações em Tempo Real com SSE Nativo (.NET 10)', study: 'TypedResults.ServerSentEvents do ASP.NET Core 10 + System.Threading.Channels por usuário/candidatura.', code: 'Criar GET /api/v1/applications/{id}/events emitindo eventos SSE quando o Consumer terminar o processamento.', dod: 'Cliente conectado ao endpoint SSE recebe o status Ready e o MatchScore instantaneamente.', linkedin: 'Post #6: "Adeus boilerplate de WebSocket para push unidirecional: usando TypedResults.ServerSentEvents nativo do ASP.NET Core 10".' },
+  { day: 40, phase: 'p4', stage: 'MVP', stacks: ['Infra/DB', '.NET 10'], title: 'Índice HNSW no pgvector + Teste E2E com 5 PDFs', study: 'Criação de índice HNSW (vector_cosine_ops) no PostgreSQL 17 e verificação com EXPLAIN ANALYZE.', code: 'Adicionar migration com índice HNSW e executar teste E2E completo via Docker Compose com 5 currículos reais.', dod: 'Toda a stack sobe com 1 comando e processa os 5 currículos com busca híbrida rápida.' },
+  { day: 41, phase: 'p4', stage: 'MVP', stacks: ['.NET 10'], title: 'Conformidade LGPD: Exclusão & Anonimização (Art. 18 e 20)', study: 'Exclusão física no MinIO + anonimização de PII preservando integridade referencial.', code: 'Criar DELETE /api/v1/users/me apagando PDFs no MinIO e anonimizando dados do candidato.', dod: 'Conta excluída remove arquivos no MinIO e limpa dados pessoais do banco.' },
+  { day: 42, phase: 'p4', stage: 'MVP', stacks: ['Infra/DB'], title: 'Fechamento Oficial do MVP + Tag v1.0.0-mvp', study: 'Revisão de contratos, variáveis .env e checklist completo de RF01–RF12.', code: 'Consolidar README inicial com instruções de execução e criar tag git v1.0.0-mvp.', dod: 'MVP 100% funcional, auditável e reproduzível via docker compose up.' },
+
+  // FASE 5 (43-50)
+  { day: 43, phase: 'p5', stage: 'Pós-MVP', stacks: ['FastAPI'], title: 'Camada 3 NLP: Cross-Encoder Reranking (Retrieve & Rerank)', study: 'CrossEncoder (mmarco-mMiniLMv2-L12-H384-v1) nos top 5 chunks para eliminar falsos positivos.', code: 'Carregar Cross-Encoder no lifespan do FastAPI e reranquear candidatos semânticos antes de retornar ao .NET.', dod: 'Falsos positivos entre tecnologias concorrentes (ex: Java vs C#) são eliminados.', linkedin: 'Post #7: "Implementando Retrieve & Rerank local no FastAPI (MiniLM + Cross-Encoder) para eliminar falsos positivos em buscas de currículos".' },
+  { day: 44, phase: 'p5', stage: 'Pós-MVP', stacks: ['.NET 10'], title: 'HybridCache (.NET 10) para Taxonomia ESCO e Embeddings', study: 'Microsoft.Extensions.Caching.Hybrid (L1 in-memory + L2 Redis opcional) com proteção contra cache stampede.', code: 'Aplicar HybridCache no autocomplete ESCO e no cache de embeddings de termos buscados frequentemente.', dod: 'Buscas repetidas respondem sem chamar o FastAPI, derrubando latência para < 25ms.' },
+  { day: 45, phase: 'p5', stage: 'Pós-MVP', stacks: ['.NET 10', 'FastAPI'], title: 'Observabilidade: OpenTelemetry + Serilog + CorrelationId', study: 'Propagação de trace/CorrelationId via HTTP e RabbitMQ + logs JSON estruturados.', code: 'Configurar OpenTelemetry + Serilog no .NET 10 e structlog no FastAPI correlacionando logs entre serviços.', dod: 'Um upload de PDF gera logs rastreáveis de ponta a ponta pelo mesmo CorrelationId.' },
+  { day: 46, phase: 'p5', stage: 'Pós-MVP', stacks: ['Testes/CI', '.NET 10'], title: 'Testes de Integração .NET 10 com Testcontainers (pgvector:pg17)', study: 'WebApplicationFactory + Testcontainers.PostgreSql com imagem pgvector/pgvector:pg17.', code: 'Escrever testes de integração validando Auth, Named Query Filters (TenantFilter), pgvector e SSE.', dod: 'dotnet test sobe Postgres 17 real no Docker, executa queries vetoriais e limpa ao final.' },
+  { day: 47, phase: 'p5', stage: 'Pós-MVP', stacks: ['.NET 10'], title: 'Hardening: Rate Limiting Nativo + Segurança de Headers', study: 'Rate Limiting do ASP.NET Core 10 (FixedWindow/SlidingWindow) em login e upload.', code: 'Aplicar políticas de Rate Limiting por IP/UserId em /auth/login e /applications.', dod: 'Excesso de requisições retorna 429 Too Many Requests em formato ProblemDetails.' },
+  { day: 48, phase: 'p5', stage: 'Pós-MVP', stacks: ['Testes/CI'], title: 'CI/CD no GitHub Actions (.NET 10 + uv pytest + ruff)', study: 'Jobs paralelos no GitHub Actions com setup-dotnet (10.0.x) e astral-sh/setup-uv.', code: 'Criar .github/workflows/ci.yml executando build/test .NET 10 e lint/testes Python.', dod: 'Pipeline CI passa 100% verde no GitHub Actions.' },
+  { day: 49, phase: 'p5', stage: 'Pós-MVP', stacks: ['Infra/DB'], title: 'Benchmark de Latência (10k Vetores) + Documentação SPEC.md', study: 'Geração de carga sintética e medição de p95 no pgvector HNSW + HybridCache.', code: 'Rodar script de benchmark, commitar docs/SPEC.md exportado deste blueprint e diagramas Mermaid no README.', dod: 'README documenta métricas reais de latência, trade-offs e arquitetura.' },
+  { day: 50, phase: 'p5', stage: 'Pós-MVP', stacks: ['Infra/DB'], title: 'Gravação de Demo Técnica (90s) & Publicação do Portfólio', study: 'Storytelling técnico: problema real, por que .NET 10 + FastAPI, demonstração ao vivo.', code: 'Gravar demo de 90s (Scalar + RabbitMQ UI + SSE + Busca Híbrida) e publicar repositório v1.0.0.', dod: 'Projeto completo, testado, documentado e publicado no LinkedIn e GitHub.', linkedin: 'Post #8 (Lançamento): "TalentVector ATS v1.0 no ar: .NET 10 LTS + C# 14 + EF Core 10 + FastAPI + pgvector + RabbitMQ rodando 100% local e gratuito".' }
+];
+
+const SRS_ACTORS = [
+  { role: 'Candidate', desc: 'Profissional que busca vagas abertas e envia currículos PDF.', perms: 'Listar vagas Open, candidatar-se (1x por vaga), acompanhar status via SSE, desistir (Withdrawn), solicitar exclusão LGPD.' },
+  { role: 'Recruiter', desc: 'Recrutador vinculado a uma empresa (CompanyId).', perms: 'Criar/editar/publicar vagas da empresa, executar busca híbrida, abrir PDFs (Presigned URL), mover funil e consultar auditoria.' },
+  { role: 'CompanyAdmin', desc: 'Administrador da empresa tenant.', perms: 'Todas as permissões de Recruiter + gerenciar recrutadores da empresa e cadastrar sinônimos customizados de skills.' }
+];
+
+const SRS_RF = [
+  { id: 'RF01', prio: 'MVP', actor: 'Todos', title: 'Autenticação JWT + Refresh Token Rotativo', input: 'Email, senha (ou refreshToken).', proc: 'Valida credenciais com BCrypt, emite JWT (15m) com claims role/company_id e rotaciona Refresh Token (7d).', output: '200 OK com par de tokens ou 401 Unauthorized.' },
+  { id: 'RF02', prio: 'MVP', actor: 'Todos', title: 'RBAC & Multi-tenancy via Named Query Filters', input: 'Token JWT Bearer.', proc: 'Aplica Authorization Policies e filtro global "TenantFilter" no EF Core 10 por CompanyId.', output: 'Dados estritamente isolados por empresa; 403 Forbidden em acesso cruzado.' },
+  { id: 'RF03', prio: 'MVP', actor: 'CompanyAdmin / Recruiter', title: 'Gestão de Empresas e Vagas', input: 'Título, descrição, lista de JobSkills (Obrigatórias/Desejáveis).', proc: 'Persiste vaga em Draft; exige >= 50 chars e >= 1 skill obrigatória para publicar (Open).', output: '201 Created / 200 OK com dados da vaga.' },
+  { id: 'RF04', prio: 'MVP', actor: 'Sistema / CompanyAdmin', title: 'Seed Taxonomia ESCO + Sinônimos Customizados', input: 'CSVs oficiais ESCO PT-BR ou alias manual.', proc: 'Popula skills, skill_aliases e skill_relations no Postgres 17 e expõe autocomplete rápido.', output: 'GET /api/v1/skills?q= retorna skills canônicas e aliases.' },
+  { id: 'RF05', prio: 'MVP', actor: 'Sistema (.NET 10 + FastAPI)', title: 'Vetorização Automática de Vagas', input: 'Título + descrição + skills da vaga.', proc: 'Chama POST /internal/v1/embeddings no FastAPI e grava Vector(384) em jobs.embedding.', output: 'Vaga vetorizada pronta para cálculo de similaridade global.' },
+  { id: 'RF06', prio: 'MVP', actor: 'Candidate', title: 'Upload Seguro de PDF para MinIO', input: 'multipart/form-data com arquivo PDF.', proc: 'Valida tamanho <= 5MB, magic bytes (%PDF-), SHA-256 único na vaga e grava no bucket privado MinIO.', output: '202 Accepted com ApplicationId e Location.' },
+  { id: 'RF07', prio: 'MVP', actor: 'Sistema (RabbitMQ)', title: 'Processamento Assíncrono via RabbitMQ', input: 'ResumeSubmittedEvent na fila nlp.resume.submitted.', proc: 'Worker Python consome com prefetch=1, baixa PDF do MinIO e publica ResumeProcessedEvent (ou Failed/DLQ).', output: 'Desacoplamento total entre upload HTTP e inferência CPU.' },
+  { id: 'RF08', prio: 'MVP', actor: 'FastAPI', title: 'Extração Limpa de PDF & Chunking', input: 'Bytes do PDF.', proc: 'PyMuPDF (fitz) extrai texto preservando ordem de leitura e quebra em chunks de 20–250 chars.', output: 'Lista normalizada de frases/bullet points.' },
+  { id: 'RF09', prio: 'MVP', actor: 'FastAPI + .NET 10', title: 'Match Semântico + Explicabilidade com Evidências', input: 'Chunks do currículo + skills/aliases ESCO da vaga.', proc: 'Executa Camada 1 (Regex/ESCO) + Camada 2 (Bi-Encoder MiniLM 384d) e calcula Match Score ponderado.', output: 'MatchScore (0–100) + MatchBreakdown JSONB com frase exata de evidência por skill.' },
+  { id: 'RF10', prio: 'MVP', actor: 'Recruiter', title: 'Busca Híbrida SQL + pgvector', input: 'Texto livre (q), JobId, Stage, MinScore.', proc: 'Vetoriza q (via HybridCache/FastAPI) e executa query SQL + CosineDistance() com LeftJoin.', output: 'Ranking paginado de candidatos ordenados por relevância semântica.' },
+  { id: 'RF11', prio: 'MVP', actor: 'Recruiter / Candidate', title: 'Máquina de Estados do Funil', input: 'ApplicationId, TargetStage, Note.', proc: 'Valida transição permitida no domínio (RN01–RN03), bloqueia saltos inválidos e exige nota >= 10 chars em Rejected.', output: '200 OK com etapa atualizada ou 422 ProblemDetails.' },
+  { id: 'RF12', prio: 'MVP', actor: 'Sistema (.NET 10)', title: 'Auditoria Automática via EF Core 10 Interceptor', input: 'Alteração de Application.Stage.', proc: 'AuditSaveChangesInterceptor grava automaticamente FromStage, ToStage, ActorId, Note e Timestamp.', output: 'Trilha imutável consultável em GET /applications/{id}/history.' },
+  { id: 'RF13', prio: 'MVP', actor: 'Recruiter / Candidate', title: 'Download Temporário via Presigned URL', input: 'ApplicationId.', proc: 'Valida permissão (Recruiter da empresa ou Candidate dono) e gera URL assinada MinIO válida por 5 min.', output: '200 OK com URL temporária.' },
+  { id: 'RF14', prio: 'MVP', actor: 'Candidate / Recruiter', title: 'Notificação em Tempo Real via SSE (.NET 10)', input: 'Conexão EventSource em /applications/{id}/events.', proc: 'TypedResults.ServerSentEvents transmite atualização assim que ResumeProcessedConsumer finaliza.', output: 'Stream text/event-stream com status Ready/Failed e MatchScore.' },
+  { id: 'RF15', prio: 'MVP', actor: 'Candidate', title: 'Exclusão e Anonimização LGPD', input: 'DELETE /api/v1/users/me.', proc: 'Remove PDFs físicos no MinIO e anonimiza PII no banco mantendo integridade.', output: '204 No Content.' },
+  { id: 'RF16', prio: 'Pós-MVP', actor: 'FastAPI', title: 'Reranking de Precisão com Cross-Encoder', input: 'Top 5 chunks recuperados pelo Bi-Encoder.', proc: 'Modelo cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 reavalia pares (skill, chunk) eliminando falsos positivos.', output: 'Scores semânticos refinados com alta precisão.' },
+  { id: 'RF17', prio: 'Pós-MVP', actor: 'Sistema (.NET 10)', title: 'Cache L1/L2 com HybridCache', input: 'Consultas ESCO e termos de busca semântica.', proc: 'HybridCache armazena resultados com proteção anti-stampede.', output: 'Latência < 25ms em consultas repetidas.' },
+  { id: 'RF18', prio: 'Pós-MVP', actor: 'Sistema', title: 'Revisão Humana Obrigatória (LGPD Art. 20)', input: 'Qualquer candidatura analisada.', proc: 'Garante que o sistema nunca reprova automaticamente; exibe aviso de apoio à decisão e evidências.', output: 'Decisões 100% humanas e auditáveis.' }
+];
+
+const SRS_RNF = [
+  { id: 'RNF01', cat: 'Performance & Latência', desc: 'Busca híbrida pgvector < 250ms (p95); CRUD < 120ms; embedding síncrono < 80ms em CPU; pipeline PDF assíncrono < 4s.' },
+  { id: 'RNF02', cat: 'Assincronicidade (202 Accepted)', desc: 'Upload de currículo nunca bloqueia aguardando NLP; responde 202 Accepted em < 150ms via RabbitMQ.' },
+  { id: 'RNF03', cat: 'Custo Zero (100% Local)', desc: 'Zero dependência de APIs pagas (OpenAI/Anthropic). Todos os modelos rodam localmente em CPU via sentence-transformers.' },
+  { id: 'RNF04', cat: 'Isolamento CPU no FastAPI', desc: 'Inferência de ML executada fora do event loop asyncio (def síncrono ou asyncio.to_thread) com prefetch_count=1 no worker.' },
+  { id: 'RNF05', cat: 'Segurança & Integridade', desc: 'JWT + Refresh Token rotativo, RBAC, Named Query Filter de Tenant, validação de magic bytes (%PDF-) e FastAPI em rede privada.' },
+  { id: 'RNF06', cat: 'Observabilidade', desc: 'OpenTelemetry + Serilog (.NET 10) + structlog (Python) com propagação de X-Correlation-Id via HTTP e RabbitMQ.' },
+  { id: 'RNF07', cat: 'Qualidade & Testes', desc: 'xUnit + Testcontainers (pgvector:pg17) no .NET 10 e pytest + httpx + ruff no FastAPI rodando no GitHub Actions.' },
+  { id: 'RNF08', cat: 'Idempotência & Resiliência', desc: 'Consumers idempotentes por EventId, DLQ no RabbitMQ 4 e Polly v8 (Microsoft.Extensions.Http.Resilience) no HttpClient.' }
+];
+
+const BUSINESS_RULES = [
+  { id: 'RN01', group: 'Funil & Máquina de Estados', title: 'Fluxo Sequencial Rigoroso', desc: 'O funil segue Applied -> Screening -> Interview -> Offer -> Hired. Saltos inválidos (ex: Applied direto para Hired) são bloqueados no domínio.' },
+  { id: 'RN02', group: 'Funil & Máquina de Estados', title: 'Estados Terminais Imutáveis', desc: 'Hired, Rejected e Withdrawn são estados terminais. Nenhuma transição é permitida após atingi-los.' },
+  { id: 'RN03', group: 'Funil & Máquina de Estados', title: 'Justificativa Obrigatória em Reprovação', desc: 'Mover qualquer candidatura para Rejected exige Note com no mínimo 10 caracteres.' },
+  { id: 'RN04', group: 'Funil & Máquina de Estados', title: 'Desistência Exclusiva do Candidato', desc: 'Apenas o próprio Candidate pode mover sua candidatura ativa para Withdrawn.' },
+  { id: 'RN05', group: 'Fórmula de Match Score', title: 'Composição Ponderada Transparente', desc: 'FinalScore = (0.50 * RequiredSkillsScore + 0.20 * DesiredSkillsScore + 0.30 * GlobalSemanticScore) * 100.' },
+  { id: 'RN06', group: 'Fórmula de Match Score', title: 'Pesos por Tipo de Evidência', desc: 'exact/alias = 1.00 | inferred (hierarquia ESCO) = 0.85 | semantic/reranked = score dinâmico (>= 0.55) | missing = 0.00.' },
+  { id: 'RN07', group: 'Fórmula de Match Score', title: 'Redistribuição sem Skills Desejáveis', desc: 'Se a vaga não possuir skills desejáveis (NiceToHave), o peso de 20% é somado às Obrigatórias (70% Obrigatórias + 30% Global).' },
+  { id: 'RN08', group: 'Multi-tenancy & Soft Delete', title: 'Filtro Automático de Tenant (EF Core 10)', desc: 'Named Query Filter "TenantFilter" garante que Recruiter/CompanyAdmin só acessem dados do seu CompanyId.' },
+  { id: 'RN09', group: 'Multi-tenancy & Soft Delete', title: 'Exclusão Lógica Reversível', desc: 'Named Query Filter "SoftDelete" oculta registros com DeletedAt != null; rotas de auditoria usam IgnoreQueryFilters(["SoftDelete"]).' },
+  { id: 'RN10', group: 'Validação de PDF & Upload', title: 'Magic Bytes e Tamanho Máximo', desc: 'Somente arquivos <= 5MB iniciando com %PDF- (0x25 0x50 0x44 0x46 0x2D) são aceitos.' },
+  { id: 'RN11', group: 'Validação de PDF & Upload', title: 'Bloqueio de Duplicidade por SHA-256', desc: 'Além da unicidade (JobId, CandidateId), o hash SHA-256 do PDF impede reenvio idêntico duplicado na mesma vaga.' },
+  { id: 'RN12', group: 'Validação de PDF & Upload', title: 'Limite de Reprocessamento', desc: 'Uma candidatura com ProcessingStatus = Failed pode ser reprocessada no máximo 3 vezes antes de ir definitivamente para DLQ.' },
+  { id: 'RN13', group: 'Vagas & Taxonomia', title: 'Publicação de Vaga', desc: 'Vaga nasce em Draft e só passa para Open com descrição >= 50 chars e ao menos 1 skill obrigatória.' },
+  { id: 'RN14', group: 'Vagas & Taxonomia', title: 'Revetorização Automática', desc: 'Alterar título, descrição ou skills de uma vaga regenera automaticamente jobs.embedding.' },
+  { id: 'RN15', group: 'Segurança & Mensageria', title: 'Idempotência por EventId', desc: 'Consumers verificam last_processed_event_id; eventos repetidos recebem Ack sem duplicar efeitos.' },
+  { id: 'RN16', group: 'LGPD (Art. 20)', title: 'Decisão Final Sempre Humana', desc: 'O Match Score é estritamente apoio auditável à decisão. O sistema nunca reprova candidatos automaticamente.' }
+];
+
+const DB_TABLES = [
+  { name: 'companies', desc: 'Empresas contratantes (tenants).', cols: 'id (uuid PK), name (varchar 150), slug (varchar 100 UQ), deleted_at (timestamptz), created_at (timestamptz)' },
+  { name: 'users', desc: 'Usuários (Candidate, Recruiter, CompanyAdmin).', cols: 'id (uuid PK), company_id (uuid FK null), full_name (varchar 150), email (varchar 180 UQ), password_hash (varchar 255), role (smallint), deleted_at (timestamptz), created_at' },
+  { name: 'refresh_tokens', desc: 'Tokens rotativos com hash SHA-256.', cols: 'id (uuid PK), user_id (uuid FK), token_hash (varchar 128 UQ), expires_at, revoked_at, created_at' },
+  { name: 'skills', desc: 'Catálogo canônico ESCO (~14k skills).', cols: 'id (uuid PK), esco_uri (varchar 255 UQ), preferred_label (varchar 150), normalized_name (varchar 150 IDX), description (text)' },
+  { name: 'skill_aliases', desc: 'Sinônimos e siglas (C#, K8s, .NET).', cols: 'id (uuid PK), skill_id (uuid FK), alias (varchar 150), normalized_alias (varchar 150 IDX)' },
+  { name: 'skill_relations', desc: 'Grafo direcionado (Implies / Related).', cols: 'source_skill_id (uuid PK FK), target_skill_id (uuid PK FK), relation_type (smallint PK)' },
+  { name: 'jobs', desc: 'Vagas com vetor 384d + índice HNSW.', cols: 'id (uuid PK), company_id (uuid FK), title (varchar 180), description (text), status (smallint), embedding (vector(384) HNSW), deleted_at, created_at, updated_at' },
+  { name: 'job_skills', desc: 'Skills obrigatórias e desejáveis da vaga.', cols: 'job_id (uuid PK FK), skill_id (uuid PK FK), is_required (boolean)' },
+  { name: 'applications', desc: 'Candidaturas, SHA-256, MatchBreakdown JSONB e vetor 384d.', cols: 'id (uuid PK), job_id (uuid FK), candidate_id (uuid FK), resume_storage_key (varchar 300), resume_sha256 (char 64), stage (smallint), processing_status (smallint), retry_count (smallint), match_score (numeric 5,2), match_breakdown (jsonb), resume_embedding (vector(384) HNSW), last_processed_event_id (uuid), deleted_at, created_at, updated_at' },
+  { name: 'application_history', desc: 'Trilha de auditoria imutável.', cols: 'id (uuid PK), application_id (uuid FK), from_stage (smallint), to_stage (smallint), changed_by_user_id (uuid FK), note (text), changed_at (timestamptz)' }
+];
+
+const SQL_DDL = `-- PostgreSQL 17 + pgvector
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE companies (
+    id UUID PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    slug VARCHAR(100) NOT NULL UNIQUE,
+    deleted_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE users (
+    id UUID PRIMARY KEY,
+    company_id UUID REFERENCES companies(id),
+    full_name VARCHAR(150) NOT NULL,
+    email VARCHAR(180) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role SMALLINT NOT NULL,
+    deleted_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE refresh_tokens (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(128) NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE skills (
+    id UUID PRIMARY KEY,
+    esco_uri VARCHAR(255) UNIQUE,
+    preferred_label VARCHAR(150) NOT NULL,
+    normalized_name VARCHAR(150) NOT NULL,
+    description TEXT
+);
+CREATE INDEX idx_skills_norm ON skills(normalized_name);
+
+CREATE TABLE skill_aliases (
+    id UUID PRIMARY KEY,
+    skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    alias VARCHAR(150) NOT NULL,
+    normalized_alias VARCHAR(150) NOT NULL,
+    UNIQUE (skill_id, normalized_alias)
+);
+CREATE INDEX idx_skill_aliases_norm ON skill_aliases(normalized_alias);
+
+CREATE TABLE skill_relations (
+    source_skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    target_skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    relation_type SMALLINT NOT NULL,
+    PRIMARY KEY (source_skill_id, target_skill_id, relation_type)
+);
+
+CREATE TABLE jobs (
+    id UUID PRIMARY KEY,
+    company_id UUID NOT NULL REFERENCES companies(id),
+    title VARCHAR(180) NOT NULL,
+    description TEXT NOT NULL,
+    status SMALLINT NOT NULL DEFAULT 0,
+    embedding VECTOR(384),
+    deleted_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_jobs_embedding_hnsw ON jobs USING hnsw (embedding vector_cosine_ops);
+
+CREATE TABLE job_skills (
+    job_id UUID NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    skill_id UUID NOT NULL REFERENCES skills(id),
+    is_required BOOLEAN NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (job_id, skill_id)
+);
+
+CREATE TABLE applications (
+    id UUID PRIMARY KEY,
+    job_id UUID NOT NULL REFERENCES jobs(id),
+    candidate_id UUID NOT NULL REFERENCES users(id),
+    resume_storage_key VARCHAR(300) NOT NULL,
+    resume_sha256 CHAR(64) NOT NULL,
+    stage SMALLINT NOT NULL DEFAULT 0,
+    processing_status SMALLINT NOT NULL DEFAULT 0,
+    retry_count SMALLINT NOT NULL DEFAULT 0,
+    match_score NUMERIC(5,2),
+    match_breakdown JSONB,
+    resume_embedding VECTOR(384),
+    last_processed_event_id UUID,
+    deleted_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (job_id, candidate_id),
+    UNIQUE (job_id, resume_sha256)
+);
+CREATE INDEX idx_apps_resume_hnsw ON applications USING hnsw (resume_embedding vector_cosine_ops);
+CREATE INDEX idx_apps_job_stage_score ON applications(job_id, stage, match_score DESC);
+
+CREATE TABLE application_history (
+    id UUID PRIMARY KEY,
+    application_id UUID NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+    from_stage SMALLINT,
+    to_stage SMALLINT NOT NULL,
+    changed_by_user_id UUID NOT NULL REFERENCES users(id),
+    note TEXT,
+    changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_app_history_app ON application_history(application_id, changed_at DESC);`;
+
+const CS14_ENTITY = `// C# 14: palavra-chave 'field' + Máquina de Estados encapsulada
+public sealed class User
+{
+    public Guid Id { get; private set; } = Guid.NewGuid();
+    public Guid? CompanyId { get; private set; }
+
+    // C# 14 'field': normalização e invariante sem backing field manual
+    public string Email
+    {
+        get => field;
+        private set
+        {
+            if (string.IsNullOrWhiteSpace(value) || !value.Contains('@'))
+                throw new DomainException("E-mail inválido.");
+            field = value.Trim().ToLowerInvariant();
+        }
+    } = string.Empty;
+
+    public UserRole Role { get; private set; }
+    public DateTimeOffset? DeletedAt { get; private set; }
+}
+
+public sealed class Application
+{
+    private static readonly Dictionary<ApplicationStage, ApplicationStage[]> AllowedTransitions = new()
+    {
+        [ApplicationStage.Applied]   = [ApplicationStage.Screening, ApplicationStage.Rejected, ApplicationStage.Withdrawn],
+        [ApplicationStage.Screening] = [ApplicationStage.Interview, ApplicationStage.Rejected, ApplicationStage.Withdrawn],
+        [ApplicationStage.Interview] = [ApplicationStage.Offer, ApplicationStage.Rejected, ApplicationStage.Withdrawn],
+        [ApplicationStage.Offer]     = [ApplicationStage.Hired, ApplicationStage.Rejected, ApplicationStage.Withdrawn],
+    };
+
+    public ApplicationStage Stage { get; private set; } = ApplicationStage.Applied;
+    public MatchBreakdown? MatchBreakdown { get; private set; }
+    public Vector? ResumeEmbedding { get; private set; }
+
+    public void TransitionTo(ApplicationStage target, UserRole actorRole, string? note)
+    {
+        if (!AllowedTransitions.TryGetValue(Stage, out var allowed) || !allowed.Contains(target))
+            throw new DomainException($"Transição inválida: {Stage} -> {target}.");
+
+        if (target == ApplicationStage.Withdrawn && actorRole != UserRole.Candidate)
+            throw new DomainException("Apenas o candidato pode desistir da vaga.");
+
+        if (target == ApplicationStage.Rejected && (note?.Trim().Length ?? 0) < 10)
+            throw new DomainException("Reprovação exige justificativa com ao menos 10 caracteres.");
+
+        Stage = target;
+    }
+}`;
+
+const EFCORE10_DBCONTEXT = `// EF Core 10: Named Query Filters + ComplexProperty().ToJson() + pgvector
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUserService currentUser)
+    : DbContext(options)
+{
+    public DbSet<Job> Jobs => Set<Job>();
+    public DbSet<Application> Applications => Set<Application>();
+    public DbSet<ApplicationHistory> ApplicationHistories => Set<ApplicationHistory>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasPostgresExtension("vector");
+
+        modelBuilder.Entity<Job>(b =>
+        {
+            b.Property(j => j.Embedding).HasColumnType("vector(384)");
+            // EF Core 10 Named Query Filters (desabilitáveis individualmente!)
+            b.HasQueryFilter("SoftDelete", j => j.DeletedAt == null);
+            b.HasQueryFilter("TenantFilter", j =>
+                currentUser.CompanyId == null || j.CompanyId == currentUser.CompanyId);
+        });
+
+        modelBuilder.Entity<Application>(b =>
+        {
+            b.Property(a => a.ResumeEmbedding).HasColumnType("vector(384)");
+            // EF Core 10 ComplexProperty().ToJson() mapeado direto para JSONB no Postgres 17
+            b.ComplexProperty(a => a.MatchBreakdown, mb => mb.ToJson());
+            b.HasQueryFilter("SoftDelete", a => a.DeletedAt == null);
+        });
+    }
+}
+// Exemplo desabilitando apenas SoftDelete em rota de auditoria:
+// var allJobs = await db.Jobs.IgnoreQueryFilters(["SoftDelete"]).ToListAsync(ct);`;
+
+const EFCORE10_HYBRID = `// EF Core 10: Busca Híbrida (Pgvector CosineDistance + LeftJoin + HybridCache)
+using Pgvector;
+using Pgvector.EntityFrameworkCore;
+
+public async Task<List<CandidateSearchDto>> SearchAsync(
+    Guid jobId, string queryText, ApplicationStage? stage, CancellationToken ct)
+{
+    // HybridCache (.NET 10) com proteção anti-stampede para embeddings de busca
+    float[] vec = await cache.GetOrCreateAsync(
+        $"emb:{queryText.Trim().ToLowerInvariant()}",
+        async cancel => await nlpClient.GenerateEmbeddingAsync(queryText, cancel),
+        cancellationToken: ct);
+
+    var queryVector = new Vector(vec);
+
+    return await db.Applications
+        .AsNoTracking()
+        .Where(a => a.JobId == jobId
+                 && a.ProcessingStatus == ProcessingStatus.Ready
+                 && a.ResumeEmbedding != null
+                 && (!stage.HasValue || a.Stage == stage.Value))
+        .LeftJoin(
+            db.Users.AsNoTracking(),
+            app => app.CandidateId,
+            user => user.Id,
+            (app, user) => new { app, user })
+        .OrderBy(x => x.app.ResumeEmbedding!.CosineDistance(queryVector))
+        .Take(25)
+        .Select(x => new CandidateSearchDto(
+            x.app.Id,
+            x.user != null ? x.user.FullName : "Candidato Anonimizado",
+            x.app.Stage,
+            x.app.MatchScore,
+            Math.Round((1.0 - x.app.ResumeEmbedding!.CosineDistance(queryVector)) * 100, 1),
+            x.app.MatchBreakdown))
+        .ToListAsync(ct);
+}`;
+
+const EFCORE10_INTERCEPTOR = `// EF Core 10: SaveChangesInterceptor para Auditoria Automática
+public sealed class AuditSaveChangesInterceptor(ICurrentUserService currentUser)
+    : SaveChangesInterceptor
+{
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData, InterceptionResult<int> result, CancellationToken ct = default)
+    {
+        var ctx = eventData.Context;
+        if (ctx is null) return base.SavingChangesAsync(eventData, result, ct);
+
+        foreach (var entry in ctx.ChangeTracker.Entries<Application>())
+        {
+            if (entry.State == EntityState.Modified && entry.Property(a => a.Stage).IsModified)
+            {
+                var from = (ApplicationStage)entry.Property(a => a.Stage).OriginalValue!;
+                var to = entry.Entity.Stage;
+                ctx.Set<ApplicationHistory>().Add(new ApplicationHistory(
+                    entry.Entity.Id, from, to, currentUser.UserId, entry.Entity.LastTransitionNote));
+            }
+        }
+        return base.SavingChangesAsync(eventData, result, ct);
+    }
+}`;
+
+const UML_DIAGRAMS = {
+  arch: {
+    title: '1. Arquitetura de Componentes & Microsserviços',
+    desc: '.NET 10 LTS exposto publicamente (REST + SSE + Scalar) e FastAPI isolado em rede privada Docker.',
+    svg: `<svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#94a3b8"/></marker></defs>
+      <rect x="220" y="15" width="645" height="300" rx="14" fill="none" stroke="#334155" stroke-dasharray="6 4" stroke-width="1.5"/>
+      <text x="238" y="36" fill="#94a3b8" font-size="11" font-weight="bold">DOCKER PRIVATE NETWORK (talentvector-net)</text>
+      <rect x="18" y="125" width="150" height="80" rx="12" fill="#1e293b" stroke="#6366f1" stroke-width="2"/>
+      <text x="93" y="160" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">Client / Front</text>
+      <text x="93" y="180" text-anchor="middle" fill="#94a3b8" font-size="11">HTTPS + SSE</text>
+      <rect x="250" y="110" width="195" height="115" rx="12" fill="#312e81" stroke="#6366f1" stroke-width="2"/>
+      <text x="347" y="142" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">ASP.NET Core 10</text>
+      <text x="347" y="162" text-anchor="middle" fill="#c7d2fe" font-size="11">C# 14 | EF Core 10</text>
+      <text x="347" y="180" text-anchor="middle" fill="#a5b4fc" font-size="10.5">HybridCache | SSE | Scalar</text>
+      <text x="347" y="200" text-anchor="middle" fill="#818cf8" font-size="10">Porta Pública :8080</text>
+      <rect x="510" y="50" width="160" height="68" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="590" y="79" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">PostgreSQL 17</text>
+      <text x="590" y="98" text-anchor="middle" fill="#38bdf8" font-size="11">pgvector HNSW + ESCO</text>
+      <rect x="510" y="140" width="160" height="65" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="590" y="169" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">MinIO (S3)</text>
+      <text x="590" y="187" text-anchor="middle" fill="#fbbf24" font-size="11">Bucket Privado PDFs</text>
+      <rect x="510" y="230" width="160" height="68" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="590" y="259" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">RabbitMQ 4</text>
+      <text x="590" y="278" text-anchor="middle" fill="#fbbf24" font-size="10.5">Topic Exchange + DLQ</text>
+      <rect x="710" y="135" width="138" height="135" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
+      <text x="779" y="168" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">FastAPI NLP</text>
+      <text x="779" y="188" text-anchor="middle" fill="#a7f3d0" font-size="10.5">Python 3.12 + uv</text>
+      <text x="779" y="206" text-anchor="middle" fill="#a7f3d0" font-size="10.5">MiniLM + CrossEnc</text>
+      <text x="779" y="226" text-anchor="middle" fill="#6ee7b7" font-size="10">Rede Privada :8000</text>
+      <line x1="168" y1="165" x2="245" y2="165" stroke="#94a3b8" stroke-width="2" marker-end="url(#m1)"/>
+      <line x1="445" y1="130" x2="505" y2="88" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#m1)"/>
+      <line x1="445" y1="170" x2="505" y2="170" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#m1)"/>
+      <line x1="445" y1="205" x2="505" y2="255" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#m1)"/>
+      <line x1="670" y1="260" x2="706" y2="230" stroke="#10b981" stroke-width="1.8" marker-end="url(#m1)"/>
+      <line x1="710" y1="172" x2="675" y2="172" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#m1)"/>
+      <path d="M 445 112 Q 610 12 775 130" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#m1)"/>
+      <text x="615" y="40" text-anchor="middle" fill="#10b981" font-size="10">HTTP /internal/v1/embeddings (Polly v8)</text>
+    </svg>`,
+    mermaid: `flowchart LR
+    Client[Client / WebApp] -->|HTTPS + JWT + SSE| Core[ASP.NET Core 10 :8080]
+    subgraph PrivateNet[Docker Private Network]
+      Core -->|EF Core 10 + pgvector| DB[(PostgreSQL 17 + ESCO)]
+      Core -->|Upload / Presigned URL| MinIO[(MinIO S3)]
+      Core <-->|MassTransit Raw JSON| MQ[[RabbitMQ 4 + DLQ]]
+      Core -.->|Polly v8 /embeddings| NLP[FastAPI Python 3.12 :8000]
+      MQ <-->|FastStream / aio-pika| NLP
+      NLP -->|Download PDF| MinIO
+    end`,
+    plantuml: `@startuml
+node "Docker Private Network" {
+  component "ASP.NET Core 10\\n(C# 14, HybridCache, SSE)" as Core
+  component "FastAPI NLP\\n(Python 3.12, uv, MiniLM)" as NLP
+  database "PostgreSQL 17\\n(pgvector + ESCO)" as DB
+  database "MinIO (S3)" as MinIO
+  queue "RabbitMQ 4 + DLQ" as MQ
+}
+actor Client
+Client --> Core : HTTPS / SSE
+Core --> DB : EF Core 10
+Core --> MinIO : PDFs
+Core <--> MQ : Events
+MQ <--> NLP : Worker
+Core ..> NLP : HTTP /embeddings
+NLP --> MinIO : Get PDF
+@enduml`
+  },
+  classes: {
+    title: '2. Diagrama de Classes de Domínio (UML)',
+    desc: 'Entidades ricas em C# 14, Value Object MatchBreakdown (jsonb) e enums fortemente tipados.',
+    svg: `<svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg">
+      <g transform="translate(20,25)">
+        <rect width="230" height="140" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="1.5"/>
+        <rect width="230" height="28" rx="8" fill="#6366f1"/>
+        <text x="115" y="19" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Job</text>
+        <text x="12" y="48" fill="#cbd5e1" font-size="11">+ Id, CompanyId: Guid</text>
+        <text x="12" y="65" fill="#94a3b8" font-size="11">+ Title, Status: JobStatus</text>
+        <text x="12" y="82" fill="#34d399" font-size="11">+ Embedding: Vector?</text>
+        <line x1="0" y1="95" x2="230" y2="95" stroke="#334155"/>
+        <text x="12" y="114" fill="#a5b4fc" font-size="11">+ Publish(): void</text>
+        <text x="12" y="130" fill="#a5b4fc" font-size="11">+ UpdateEmbedding(float[])</text>
+      </g>
+      <g transform="translate(305,25)">
+        <rect width="275" height="175" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+        <rect width="275" height="28" rx="8" fill="#10b981"/>
+        <text x="137" y="19" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Application</text>
+        <text x="12" y="48" fill="#cbd5e1" font-size="11">+ Id, JobId, CandidateId: Guid</text>
+        <text x="12" y="65" fill="#94a3b8" font-size="11">+ Stage: ApplicationStage</text>
+        <text x="12" y="82" fill="#fbbf24" font-size="11">+ MatchScore: decimal?</text>
+        <text x="12" y="99" fill="#fbbf24" font-size="11">+ MatchBreakdown: VO (jsonb)</text>
+        <text x="12" y="116" fill="#34d399" font-size="11">+ ResumeEmbedding: Vector?</text>
+        <line x1="0" y1="128" x2="275" y2="128" stroke="#334155"/>
+        <text x="12" y="146" fill="#6ee7b7" font-size="11">+ TransitionTo(stage, role, note)</text>
+        <text x="12" y="164" fill="#6ee7b7" font-size="11">+ ApplyAnalysis(eventId, score, vo)</text>
+      </g>
+      <g transform="translate(635,25)">
+        <rect width="225" height="135" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="1.5"/>
+        <rect width="225" height="28" rx="8" fill="#4f46e5"/>
+        <text x="112" y="19" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">User (C# 14 field)</text>
+        <text x="12" y="48" fill="#cbd5e1" font-size="11">+ Id: Guid | CompanyId: Guid?</text>
+        <text x="12" y="65" fill="#94a3b8" font-size="11">+ Email (field normalized)</text>
+        <text x="12" y="82" fill="#94a3b8" font-size="11">+ Role: UserRole</text>
+        <line x1="0" y1="95" x2="225" y2="95" stroke="#334155"/>
+        <text x="12" y="114" fill="#a5b4fc" font-size="11">+ AnonymizeLgpd(): void</text>
+      </g>
+      <g transform="translate(20,205)">
+        <rect width="230" height="90" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+        <rect width="230" height="26" rx="8" fill="#d97706"/>
+        <text x="115" y="18" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Skill (ESCO)</text>
+        <text x="12" y="48" fill="#cbd5e1" font-size="11">+ EscoUri, PreferredLabel</text>
+        <text x="12" y="68" fill="#94a3b8" font-size="11">+ Aliases[] | Relations[]</text>
+      </g>
+      <g transform="translate(305,220)">
+        <rect width="275" height="75" rx="8" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
+        <rect width="275" height="26" rx="8" fill="#e11d48"/>
+        <text x="137" y="18" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">ApplicationHistory (Interceptor)</text>
+        <text x="12" y="48" fill="#cbd5e1" font-size="11">+ FromStage -> ToStage | Note | ActorId</text>
+      </g>
+      <line x1="250" y1="90" x2="305" y2="90" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="580" y1="90" x2="635" y2="90" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="135" y1="165" x2="135" y2="205" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="442" y1="200" x2="442" y2="220" stroke="#f43f5e" stroke-width="1.5"/>
+    </svg>`,
+    mermaid: `classDiagram
+    class Job { +Guid Id +JobStatus Status +Vector Embedding +Publish() }
+    class Application { +Guid Id +ApplicationStage Stage +decimal MatchScore +MatchBreakdown MatchBreakdown +TransitionTo() }
+    class ApplicationHistory { +ApplicationStage FromStage +ApplicationStage ToStage +string Note }
+    class Skill { +Guid Id +string PreferredLabel +string EscoUri }
+    Job "1" --> "*" Application
+    Job "*" --> "*" Skill : JobSkill
+    Application "1" --> "*" ApplicationHistory`,
+    plantuml: `@startuml
+class Job { +Guid Id; +Vector Embedding; +Publish() }
+class Application { +ApplicationStage Stage; +MatchBreakdown VO; +TransitionTo() }
+class ApplicationHistory { +FromStage; +ToStage; +Note }
+Job "1" -- "*" Application
+Application "1" -- "*" ApplicationHistory
+@enduml`
+  },
+  seqAsync: {
+    title: '3. Sequência — Fluxo Assíncrono de Candidatura + SSE',
+    desc: 'Upload 202 Accepted -> RabbitMQ -> FastAPI Worker -> PostgreSQL 17 -> Push via TypedResults.ServerSentEvents.',
+    svg: `<svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#6366f1"/></marker></defs>
+      <g font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+        <rect x="20" y="15" width="105" height="30" rx="6" fill="#475569"/><text x="72" y="34">Candidato</text>
+        <rect x="170" y="15" width="130" height="30" rx="6" fill="#6366f1"/><text x="235" y="34">ASP.NET Core 10</text>
+        <rect x="345" y="15" width="110" height="30" rx="6" fill="#d97706"/><text x="400" y="34">MinIO / PG 17</text>
+        <rect x="500" y="15" width="110" height="30" rx="6" fill="#f59e0b"/><text x="555" y="34">RabbitMQ 4</text>
+        <rect x="655" y="15" width="145" height="30" rx="6" fill="#10b981"/><text x="727" y="34">FastAPI Worker</text>
+      </g>
+      <g stroke="#334155" stroke-dasharray="4 4">
+        <line x1="72" y1="45" x2="72" y2="325"/><line x1="235" y1="45" x2="235" y2="325"/>
+        <line x1="400" y1="45" x2="400" y2="325"/><line x1="555" y1="45" x2="555" y2="325"/><line x1="727" y1="45" x2="727" y2="325"/>
+      </g>
+      <g font-size="11" fill="#cbd5e1">
+        <line x1="72" y1="75" x2="230" y2="75" stroke="#6366f1" stroke-width="1.8" marker-end="url(#m2)"/><text x="80" y="69">1. POST PDF</text>
+        <line x1="235" y1="105" x2="395" y2="105" stroke="#6366f1" stroke-width="1.8" marker-end="url(#m2)"/><text x="245" y="99">2. MinIO + Pending</text>
+        <line x1="235" y1="135" x2="550" y2="135" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#m2)"/><text x="245" y="129">3. ResumeSubmittedEvent</text>
+        <line x1="235" y1="162" x2="77" y2="162" stroke="#10b981" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#m2)"/><text x="82" y="156" fill="#34d399">4. 202 Accepted + Abre SSE</text>
+        <line x1="555" y1="195" x2="722" y2="195" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#m2)"/><text x="565" y="189">5. Consume</text>
+        <line x1="727" y1="225" x2="405" y2="225" stroke="#10b981" stroke-width="1.5" marker-end="url(#m2)"/><text x="480" y="219">6. Download PDF + NLP Local</text>
+        <line x1="727" y1="255" x2="560" y2="255" stroke="#10b981" stroke-width="1.8" marker-end="url(#m2)"/><text x="565" y="249">7. ResumeProcessedEvent</text>
+        <line x1="555" y1="285" x2="240" y2="285" stroke="#6366f1" stroke-width="1.8" marker-end="url(#m2)"/><text x="255" y="279">8. Consumer salva Score + jsonb (Ready)</text>
+        <line x1="235" y1="312" x2="77" y2="312" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="3 2" marker-end="url(#m2)"/><text x="82" y="306" fill="#38bdf8">9. SSE Push (ServerSentEvents)</text>
+      </g>
+    </svg>`,
+    mermaid: `sequenceDiagram
+    actor C as Candidato
+    participant API as ASP.NET Core 10
+    participant ST as MinIO / PG 17
+    participant MQ as RabbitMQ 4
+    participant NLP as FastAPI Worker
+    C->>API: POST /jobs/{id}/applications (PDF)
+    API->>ST: Salva PDF + Pending
+    API->>MQ: Publish ResumeSubmittedEvent
+    API-->>C: 202 Accepted
+    C->>API: GET /applications/{id}/events (SSE)
+    MQ->>NLP: Consume
+    NLP->>ST: Download PDF
+    NLP->>MQ: Publish ResumeProcessedEvent
+    MQ->>API: Consumer salva Score + jsonb
+    API-->>C: SSE event: ApplicationProcessed`,
+    plantuml: `@startuml
+actor Candidato
+participant "ASP.NET Core 10" as API
+database "MinIO / PG17" as ST
+queue "RabbitMQ 4" as MQ
+participant "FastAPI Worker" as NLP
+Candidato -> API : POST PDF
+API -> ST : Save PDF + Pending
+API -> MQ : ResumeSubmittedEvent
+API --> Candidato : 202 Accepted
+MQ -> NLP : Consume
+NLP -> ST : Download PDF
+NLP -> MQ : ResumeProcessedEvent
+MQ -> API : Update Score + Ready
+API --> Candidato : SSE Push
+@enduml`
+  },
+  seqSync: {
+    title: '4. Sequência — Busca Híbrida Síncrona + HybridCache',
+    desc: 'HybridCache do .NET 10 evita chamadas repetidas ao FastAPI; pgvector HNSW ordena em milissegundos.',
+    svg: `<svg viewBox="0 0 880 265" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#10b981"/></marker></defs>
+      <g font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+        <rect x="20" y="15" width="110" height="30" rx="6" fill="#475569"/><text x="75" y="34">Recrutador</text>
+        <rect x="180" y="15" width="135" height="30" rx="6" fill="#6366f1"/><text x="247" y="34">ASP.NET Core 10</text>
+        <rect x="365" y="15" width="120" height="30" rx="6" fill="#8b5cf6"/><text x="425" y="34">HybridCache</text>
+        <rect x="530" y="15" width="125" height="30" rx="6" fill="#10b981"/><text x="592" y="34">FastAPI</text>
+        <rect x="700" y="15" width="150" height="30" rx="6" fill="#0284c7"/><text x="775" y="34">PG 17 (pgvector)</text>
+      </g>
+      <g stroke="#334155" stroke-dasharray="4 4">
+        <line x1="75" y1="45" x2="75" y2="250"/><line x1="247" y1="45" x2="247" y2="250"/>
+        <line x1="425" y1="45" x2="425" y2="250"/><line x1="592" y1="45" x2="592" y2="250"/><line x1="775" y1="45" x2="775" y2="250"/>
+      </g>
+      <g font-size="11" fill="#cbd5e1">
+        <line x1="75" y1="78" x2="242" y2="78" stroke="#10b981" stroke-width="1.8" marker-end="url(#m3)"/><text x="82" y="72">1. GET /search?q=filas</text>
+        <line x1="247" y1="110" x2="420" y2="110" stroke="#8b5cf6" stroke-width="1.8" marker-end="url(#m3)"/><text x="255" y="104">2. GetOrCreateAsync(emb)</text>
+        <line x1="425" y1="140" x2="587" y2="140" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#m3)"/><text x="432" y="134">3. [Cache Miss] POST /embeddings</text>
+        <line x1="247" y1="180" x2="770" y2="180" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#m3)"/><text x="340" y="174">4. CosineDistance + LeftJoin + TenantFilter</text>
+        <line x1="247" y1="225" x2="80" y2="225" stroke="#6366f1" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#m3)"/><text x="85" y="219" fill="#a5b4fc">5. 200 OK (Ranking + Evidências)</text>
+      </g>
+    </svg>`,
+    mermaid: `sequenceDiagram
+    actor R as Recrutador
+    participant API as ASP.NET Core 10
+    participant HC as HybridCache
+    participant NLP as FastAPI
+    participant DB as Postgres 17 (pgvector)
+    R->>API: GET /api/v1/search/candidates?q=filas
+    API->>HC: GetOrCreateAsync("emb:filas")
+    opt Cache Miss
+      HC->>NLP: POST /internal/v1/embeddings
+      NLP-->>HC: float[384]
+    end
+    API->>DB: CosineDistance + LeftJoin + TenantFilter
+    DB-->>API: Top 25 candidatos
+    API-->>R: 200 OK JSON`,
+    plantuml: `@startuml
+actor Recrutador
+participant "ASP.NET Core 10" as API
+participant HybridCache as HC
+participant FastAPI as NLP
+database "PG17 pgvector" as DB
+Recrutador -> API : GET /search?q=filas
+API -> HC : GetOrCreateAsync
+HC -> NLP : [Miss] POST /embeddings
+API -> DB : CosineDistance + LeftJoin
+DB --> API : Top 25
+API --> Recrutador : 200 OK
+@enduml`
+  },
+  states: {
+    title: '5. Máquina de Estados (ApplicationStage + ProcessingStatus)',
+    desc: 'Transições validadas em Application.TransitionTo() com estados terminais imutáveis.',
+    svg: `<svg viewBox="0 0 880 250" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#94a3b8"/></marker></defs>
+      <circle cx="30" cy="75" r="8" fill="#6366f1"/>
+      <line x1="38" y1="75" x2="72" y2="75" stroke="#94a3b8" stroke-width="2" marker-end="url(#m4)"/>
+      <g font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+        <rect x="75" y="55" width="115" height="40" rx="10" fill="#312e81" stroke="#6366f1" stroke-width="1.5"/><text x="132" y="79">Applied</text>
+        <rect x="235" y="55" width="115" height="40" rx="10" fill="#312e81" stroke="#6366f1" stroke-width="1.5"/><text x="292" y="79">Screening</text>
+        <rect x="395" y="55" width="115" height="40" rx="10" fill="#312e81" stroke="#6366f1" stroke-width="1.5"/><text x="452" y="79">Interview</text>
+        <rect x="555" y="55" width="115" height="40" rx="10" fill="#065f46" stroke="#10b981" stroke-width="1.5"/><text x="612" y="79">Offer</text>
+        <rect x="715" y="55" width="115" height="40" rx="10" fill="#10b981" stroke="#34d399" stroke-width="2"/><text x="772" y="79">Hired</text>
+        <rect x="380" y="165" width="145" height="40" rx="10" fill="#9f1239" stroke="#f43f5e" stroke-width="2"/><text x="452" y="189">Rejected</text>
+        <rect x="135" y="165" width="140" height="40" rx="10" fill="#475569" stroke="#94a3b8" stroke-width="2"/><text x="205" y="189">Withdrawn</text>
+      </g>
+      <line x1="190" y1="75" x2="230" y2="75" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#m4)"/>
+      <line x1="350" y1="75" x2="390" y2="75" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#m4)"/>
+      <line x1="510" y1="75" x2="550" y2="75" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#m4)"/>
+      <line x1="670" y1="75" x2="710" y2="75" stroke="#10b981" stroke-width="2" marker-end="url(#m4)"/>
+      <path d="M 452 95 L 452 160" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#m4)"/>
+      <text x="462" y="135" fill="#fb7185" font-size="10">[Note >= 10 chars]</text>
+      <path d="M 205 95 L 205 160" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#m4)"/>
+      <text x="212" y="135" fill="#94a3b8" font-size="10">[Candidate]</text>
+      <text x="440" y="232" text-anchor="middle" fill="#94a3b8" font-size="10.5">ProcessingStatus paralelo: Pending -> Processing -> Ready | Failed (max 3 retries -> DLQ)</text>
+    </svg>`,
+    mermaid: `stateDiagram-v2
+    [*] --> Applied
+    Applied --> Screening
+    Screening --> Interview
+    Interview --> Offer
+    Offer --> Hired
+    Applied --> Rejected : Note >= 10 chars
+    Screening --> Rejected : Note >= 10 chars
+    Interview --> Rejected : Note >= 10 chars
+    Offer --> Rejected : Note >= 10 chars
+    Applied --> Withdrawn : Candidate
+    Screening --> Withdrawn : Candidate
+    Hired --> [*]
+    Rejected --> [*]
+    Withdrawn --> [*]`,
+    plantuml: `@startuml
+[*] --> Applied
+Applied --> Screening
+Screening --> Interview
+Interview --> Offer
+Offer --> Hired
+Applied --> Rejected : Note >= 10 chars
+Offer --> Rejected : Note >= 10 chars
+Hired --> [*]
+Rejected --> [*]
+Withdrawn --> [*]
+@enduml`
+  }
+};
+
+const DOTNET_ENDPOINTS = [
+  { m: 'POST', r: '/api/v1/auth/register', role: 'Público', st: '201, 400, 409', d: 'Registra Candidate ou CompanyAdmin.' },
+  { m: 'POST', r: '/api/v1/auth/login', role: 'Público', st: '200, 401', d: 'Retorna JWT (15m) + RefreshToken rotativo.' },
+  { m: 'POST', r: '/api/v1/auth/refresh', role: 'Público', st: '200, 401', d: 'Rotaciona RefreshToken e emite novo JWT.' },
+  { m: 'GET', r: '/api/v1/skills?q={term}', role: 'Autenticado', st: '200', d: 'Autocomplete ESCO (com HybridCache).' },
+  { m: 'POST', r: '/api/v1/jobs', role: 'Recruiter, Admin', st: '201, 400', d: 'Cria vaga Draft + vetoriza Job.Embedding.' },
+  { m: 'PATCH', r: '/api/v1/jobs/{id}/publish', role: 'Recruiter, Admin', st: '200, 422', d: 'Publica vaga (exige >= 1 skill obrigatória).' },
+  { m: 'POST', r: '/api/v1/jobs/{id}/applications', role: 'Candidate', st: '202, 400, 409', d: 'Upload PDF -> MinIO -> RabbitMQ (Assíncrono).' },
+  { m: 'GET', r: '/api/v1/applications/{id}/events', role: 'Owner, Recruiter', st: '200 (SSE)', d: 'Stream SSE (TypedResults.ServerSentEvents).' },
+  { m: 'GET', r: '/api/v1/search/candidates', role: 'Recruiter, Admin', st: '200, 403', d: 'Busca Híbrida pgvector + filtros SQL.' },
+  { m: 'PATCH', r: '/api/v1/applications/{id}/stage', role: 'Recruiter, Candidate', st: '200, 422', d: 'Transita etapa validando Máquina de Estados.' },
+  { m: 'GET', r: '/api/v1/applications/{id}/resume-url', role: 'Recruiter, Owner', st: '200, 403', d: 'Presigned URL do MinIO (5 min).' },
+  { m: 'DELETE', r: '/api/v1/users/me', role: 'Candidate', st: '204', d: 'Exclusão LGPD + remoção de PDFs no MinIO.' }
+];
+
+const RABBIT_JSON = `// Exchange: talentvector.events (topic, durable)
+// Queues: nlp.resume.submitted | core.resume.processed | nlp.resume.submitted.dlq
+
+// 1. ResumeSubmittedEvent (.NET 10 -> FastAPI Worker)
+{
+  "eventId": "7f9c24e1-8a11-4c22-910b-1a2b3c4d5e6f",
+  "correlationId": "trace-00112233",
+  "applicationId": "d4e5f6a7-1111-2222-3333-444455556666",
+  "resumeStorageKey": "resumes/2026/job-99/cand-42.pdf",
+  "jobEmbedding": [0.0124, -0.0412, "... (384 floats)"],
+  "skills": [
+    { "skillId": "s-1", "name": "C#", "aliases": ["c#", "csharp"], "impliedBy": ["asp.net core"], "isRequired": true }
+  ]
+}
+
+// 2. ResumeProcessedEvent (FastAPI Worker -> .NET 10)
+{
+  "eventId": "9a8b7c6d-1234-5678-90ab-cdef12345678",
+  "correlationId": "trace-00112233",
+  "applicationId": "d4e5f6a7-1111-2222-3333-444455556666",
+  "globalSemanticScore": 0.824,
+  "resumeEmbedding": [0.0189, -0.0391, "... (384 floats)"],
+  "matchedSkills": [
+    { "skillId": "s-1", "name": "C#", "matchType": "exact", "score": 1.0, "evidence": "APIs em C# 14 e .NET 10." }
+  ],
+  "missingSkills": []
+}
+
+// 3. ResumeProcessingFailedEvent (FastAPI Worker -> .NET 10 / DLQ)
+{
+  "eventId": "55443322-aaaa-bbbb-cccc-112233445566",
+  "correlationId": "trace-00112233",
+  "applicationId": "d4e5f6a7-1111-2222-3333-444455556666",
+  "reason": "PDF protegido por senha ou corrompido."
+}`;
+
+const DOCKER_COMPOSE = `services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: talentvector
+      POSTGRES_USER: tv_user
+      POSTGRES_PASSWORD: tv_password
+    ports: ["5432:5432"]
+    volumes: [pg_data:/var/lib/postgresql/data]
+    networks: [talentvector-net]
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    ports: ["5672:5672", "15672:15672"]
+    networks: [talentvector-net]
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: tv_minio
+      MINIO_ROOT_PASSWORD: tv_minio_password
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio_data:/data]
+    networks: [talentvector-net]
+
+  nlp-service:
+    build: ./src/nlp-service # python:3.12-slim + uv
+    expose: ["8000"]         # Apenas rede privada interna
+    volumes: [hf_cache:/root/.cache/huggingface]
+    depends_on: [rabbitmq, minio]
+    networks: [talentvector-net]
+
+  core-api:
+    build: ./src/CoreApi     # mcr.microsoft.com/dotnet/sdk:10.0 -> aspnet:10.0
+    ports: ["8080:8080"]
+    depends_on: [postgres, rabbitmq, minio, nlp-service]
+    networks: [talentvector-net]
+
+volumes:
+  pg_data:
+  minio_data:
+  hf_cache:
+
+networks:
+  talentvector-net:
+    driver: bridge`;
+
+// ============================================================================
+// STATE & STORAGE
+// ============================================================================
+let state = {
+  completedDays: {},
+  completedPrereqs: {},
+  dayNotes: {},
+  theme: 'dark',
+  activeSection: 'overview',
+  roadmapPhase: 'all',
+  roadmapStatus: 'all',
+  roadmapQuery: '',
+  activeUml: 'arch',
+  activeUmlCode: 'mermaid',
+  activeContract: 'dotnet'
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = { ...state, ...JSON.parse(raw) };
+  } catch (e) { console.error(e); }
+  document.documentElement.setAttribute('data-theme', state.theme);
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  updateProgress();
+}
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function copyText(text, label = 'Copiado!') {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast(label); } catch (e) { showToast('Erro ao copiar.'); }
+  document.body.removeChild(ta);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function updateProgress() {
+  const doneD = Object.values(state.completedDays).filter(Boolean).length;
+  const pctD = Math.round((doneD / ROADMAP_DAYS.length) * 100);
+  document.getElementById('prog-days-txt').textContent = `${doneD} / ${ROADMAP_DAYS.length} (${pctD}%)`;
+  document.getElementById('prog-days-bar').style.width = `${pctD}%`;
+
+  const totalP = PREREQUISITES.reduce((a, g) => a + g.items.length, 0);
+  const doneP = Object.values(state.completedPrereqs).filter(Boolean).length;
+  const pctP = Math.round((doneP / totalP) * 100);
+  document.getElementById('prog-pre-txt').textContent = `${doneP}/${totalP} (${pctP}%)`;
+  document.getElementById('prog-pre-bar').style.width = `${pctP}%`;
+}
+
+// ============================================================================
+// NAVIGATION
+// ============================================================================
+function renderNav() {
+  document.getElementById('sidebar-nav').innerHTML = NAV_ITEMS.map(n => `
+    <button class="nav-btn ${state.activeSection === n.id ? 'active' : ''}" onclick="switchSection('${n.id}')">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${n.icon}"/></svg>
+      <span>${n.label}</span>
+    </button>
+  `).join('');
+}
+
+function switchSection(id) {
+  state.activeSection = id;
+  saveState();
+  document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('sec-' + id)?.classList.add('active');
+  renderNav();
+  closeSidebar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============================================================================
+// SECTION 1: OVERVIEW
+// ============================================================================
+function renderOverview() {
+  document.getElementById('sec-overview').innerHTML = `
+    <div class="hero">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <span class="badge badge-primary">.NET 10 LTS + C# 14</span>
+        <span class="badge badge-accent">FastAPI + Python 3.12 (uv)</span>
+        <span class="badge badge-sky">PostgreSQL 17 + pgvector</span>
+        <span class="badge badge-warn">50 Dias (1h/dia)</span>
+      </div>
+      <h2>TalentVector ATS — Blueprint de Engenharia</h2>
+      <p>Motor de busca híbrida e triagem auditável com <strong>Match Semântico 100% local e gratuito</strong>. O ASP.NET Core 10 atua como núcleo transacional rigoroso, enquanto o FastAPI isola a inferência de NLP (PyMuPDF + MiniLM + Cross-Encoder) sobre a taxonomia aberta ESCO.</p>
+    </div>
+
+    <div class="card card-highlight" style="margin-bottom:24px;">
+      <h3 style="font-size:16px;font-weight:800;margin-bottom:14px;color:var(--primary);">O que muda e o que você vai dominar em .NET 10 (LTS) + C# 14</h3>
+      <div class="grid-2">
+        <div class="day-box">
+          <h5 style="color:var(--primary);">C# 14</h5>
+          <p>Palavra-chave <code>field</code> em propriedades de domínio (normalização e invariantes sem backing field manual), <em>Extension Members</em> (<code>extension(T)</code>) e <em>null-conditional assignment</em> (<code>?.=</code>).</p>
+        </div>
+        <div class="day-box">
+          <h5 style="color:var(--sky);">ASP.NET Core 10</h5>
+          <p>OpenAPI 3.1 nativo + <strong>Scalar</strong> (substituindo Swashbuckle), <code>AddValidation()</code> + FluentValidation, <code>HybridCache</code> (anti-stampede), <code>IExceptionHandler</code> (RFC 9457), <code>TypedResults.ServerSentEvents</code> (SSE nativo) e Polly v8.</p>
+        </div>
+        <div class="day-box">
+          <h5 style="color:var(--accent);">EF Core 10 + PostgreSQL 17</h5>
+          <p><strong>Named Query Filters</strong> (<code>SoftDelete</code> + <code>TenantFilter</code> com <code>IgnoreQueryFilters(["SoftDelete"])</code>), <code>ComplexProperty().ToJson()</code> para <code>jsonb</code>, <code>LeftJoin</code>/<code>RightJoin</code>, <code>ExecuteUpdateAsync</code> e <code>Pgvector.EntityFrameworkCore</code> v0.3+.</p>
+        </div>
+        <div class="day-box">
+          <h5 style="color:var(--warn);">FastAPI (Python 3.12+ com uv)</h5>
+          <p>Gerenciado com <code>uv</code>, <code>lifespan</code> para modelos em RAM, CPU-bound fora do event loop (<code>def</code> sync / <code>asyncio.to_thread</code>), Bi-Encoder MiniLM 384d + Cross-Encoder, ESCO e FastStream/aio-pika + RabbitMQ 4.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-card" style="margin-bottom:24px;">
+      <div class="code-header">
+        <span>Estrutura do Monorepo (.NET 10 CPM + FastAPI + Docker)</span>
+        <button class="btn btn-sm no-print" onclick="copyText(MONOREPO_TREE, 'Estrutura copiada!')">Copiar</button>
+      </div>
+      <pre>${esc(MONOREPO_TREE)}</pre>
+    </div>
+
+    <h3 class="sub-heading">Checklist de Pré-requisitos & Estudo</h3>
+    <div class="grid-3">
+      ${PREREQUISITES.map(g => `
+        <div class="card">
+          <h4 style="font-size:13.5px;font-weight:700;margin-bottom:10px;color:var(--primary);">${g.group}</h4>
+          ${g.items.map(i => {
+            const c = !!state.completedPrereqs[i.id];
+            return `
+              <label class="check-item ${c ? 'checked' : ''}">
+                <input type="checkbox" ${c ? 'checked' : ''} onchange="togglePrereq('${i.id}')" />
+                <span>${i.text}</span>
+              </label>
+            `;
+          }).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+function togglePrereq(id) { state.completedPrereqs[id] = !state.completedPrereqs[id]; saveState(); renderOverview(); }
+
+// ============================================================================
+// SECTION 2: 50-DAY TRACKER
+// ============================================================================
+function renderRoadmap() {
+  const q = state.roadmapQuery.trim().toLowerCase();
+  const list = ROADMAP_DAYS.filter(d => {
+    const okP = state.roadmapPhase === 'all' || d.phase === state.roadmapPhase;
+    const done = !!state.completedDays[d.day];
+    const okS = state.roadmapStatus === 'all' || (state.roadmapStatus === 'done' && done) || (state.roadmapStatus === 'pending' && !done);
+    const okQ = !q || `dia ${d.day} ${d.title} ${d.study} ${d.code}`.toLowerCase().includes(q);
+    return okP && okS && okQ;
+  });
+
+  document.getElementById('sec-roadmap').innerHTML = `
+    <h2 class="section-title">Tracker Diário — 50 Dias (1h/dia codando)</h2>
+    <p class="section-sub">Cada dia separa o <strong>estudo isolado prévio</strong> da <strong>1 hora focada de código</strong>, com critério de pronto (DoD) e notas salvas em <code>talentvector_net10_v1</code>.</p>
+
+    <div class="no-print" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <input type="text" class="search-input" style="max-width:300px;padding-left:12px;" placeholder="Filtrar dias..." value="${esc(state.roadmapQuery)}" oninput="setRoadmapQuery(this.value)" />
+      <select class="sim-select" onchange="setRoadmapStatus(this.value)">
+        <option value="all" ${state.roadmapStatus === 'all' ? 'selected' : ''}>Status: Todos</option>
+        <option value="pending" ${state.roadmapStatus === 'pending' ? 'selected' : ''}>Pendentes</option>
+        <option value="done" ${state.roadmapStatus === 'done' ? 'selected' : ''}>Concluídos</option>
+      </select>
+    </div>
+
+    <div class="pills no-print">
+      ${PHASES.map(p => `<button class="pill ${state.roadmapPhase === p.id ? 'active' : ''}" onclick="setRoadmapPhase('${p.id}')">${p.label}</button>`).join('')}
+    </div>
+
+    <div class="stack-gap">
+      ${list.map(d => {
+        const done = !!state.completedDays[d.day];
+        return `
+          <div id="day-card-${d.day}" class="day-card ${done ? 'done' : ''}">
+            <div class="day-head" onclick="toggleDayBody(${d.day})">
+              <div class="day-left">
+                <input type="checkbox" class="day-check" ${done ? 'checked' : ''} onclick="event.stopPropagation(); toggleDay(${d.day})" />
+                <div>
+                  <div class="day-meta">
+                    <span class="badge badge-neutral">Dia ${String(d.day).padStart(2, '0')}</span>
+                    <span class="badge ${d.stage === 'MVP' ? 'badge-primary' : 'badge-warn'}">${d.stage}</span>
+                    ${d.stacks.map(s => `<span class="badge badge-accent">${s}</span>`).join('')}
+                    ${d.linkedin ? `<span class="badge badge-sky">Post LinkedIn</span>` : ''}
+                  </div>
+                  <div class="day-title">${d.title}</div>
+                </div>
+              </div>
+              <span class="no-print" style="font-size:12px;color:var(--text-soft);">Detalhes ▾</span>
+            </div>
+            <div id="day-body-${d.day}" class="day-body">
+              <div class="day-cols">
+                <div class="day-box"><h5 style="color:var(--warn);">Estudo Isolado Prévio</h5><p>${d.study}</p></div>
+                <div class="day-box"><h5 style="color:var(--primary);">Entregável da 1h de Código</h5><p>${d.code}</p></div>
+                <div class="day-box"><h5 style="color:var(--accent);">Critério de Pronto (DoD)</h5><p>${d.dod}</p></div>
+              </div>
+              ${d.linkedin ? `<div class="linkedin-box"><strong>Sugestão de Post no LinkedIn:</strong> ${d.linkedin}</div>` : ''}
+              <div class="no-print">
+                <label style="font-size:11.5px;color:var(--text-soft);display:block;margin-bottom:4px;">Notas pessoais do Dia ${d.day}:</label>
+                <textarea class="day-note" rows="2" placeholder="Anote comandos, links ou aprendizados..." oninput="saveNote(${d.day}, this.value)">${esc(state.dayNotes[d.day] || '')}</textarea>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+function setRoadmapPhase(p) { state.roadmapPhase = p; saveState(); renderRoadmap(); }
+function setRoadmapStatus(s) { state.roadmapStatus = s; saveState(); renderRoadmap(); }
+function setRoadmapQuery(q) { state.roadmapQuery = q; renderRoadmap(); }
+function toggleDay(day) { state.completedDays[day] = !state.completedDays[day]; saveState(); renderRoadmap(); }
+function saveNote(day, val) { state.dayNotes[day] = val; saveState(); }
+function toggleDayBody(day) { document.getElementById('day-body-' + day)?.classList.toggle('open'); }
+
+// ============================================================================
+// SECTION 3: SRS
+// ============================================================================
+function renderSRS() {
+  document.getElementById('sec-srs').innerHTML = `
+    <h2 class="section-title">Levantamento de Requisitos Completo (SRS)</h2>
+    <p class="section-sub">Especificação técnica rigorosa para implementação do TalentVector ATS do zero.</p>
+
+    <h3 class="sub-heading">Personas & Matriz RBAC</h3>
+    <div class="table-wrap" style="margin-bottom:24px;">
+      <table>
+        <thead><tr><th>Role</th><th>Descrição</th><th>Permissões</th></tr></thead>
+        <tbody>
+          ${SRS_ACTORS.map(a => `<tr><td><strong style="color:var(--primary);font-family:var(--font-mono);">${a.role}</strong></td><td>${a.desc}</td><td>${a.perms}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub-heading">Requisitos Funcionais (RF01 – RF18)</h3>
+    <div class="grid-2">
+      ${SRS_RF.map(r => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="badge badge-primary" style="font-family:var(--font-mono);">${r.id}</span>
+            <div style="display:flex;gap:6px;">
+              <span class="badge badge-neutral">${r.actor}</span>
+              <span class="badge ${r.prio === 'MVP' ? 'badge-accent' : 'badge-warn'}">${r.prio}</span>
+            </div>
+          </div>
+          <h4 style="font-size:14px;font-weight:700;margin-bottom:6px;">${r.title}</h4>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:4px;"><strong>Entrada:</strong> ${r.input}</p>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:4px;"><strong>Processamento:</strong> ${r.proc}</p>
+          <p style="font-size:12px;color:var(--accent);"><strong>Saída Esperada:</strong> ${r.output}</p>
+        </div>
+      `).join('')}
+    </div>
+
+    <h3 class="sub-heading">Requisitos Não-Funcionais (RNF01 – RNF08)</h3>
+    <div class="grid-2">
+      ${SRS_RNF.map(r => `
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="badge badge-danger" style="font-family:var(--font-mono);">${r.id}</span>
+            <strong style="font-size:13.5px;">${r.cat}</strong>
+          </div>
+          <p style="font-size:12.5px;color:var(--text-muted);">${r.desc}</p>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ============================================================================
+// SECTION 4: BUSINESS RULES + SIMULATOR
+// ============================================================================
+let simReq = [
+  { name: 'C# 14 / .NET 10', type: 'exact', sem: 0.75 },
+  { name: 'PostgreSQL / pgvector', type: 'inferred', sem: 0.75 },
+  { name: 'Mensageria (RabbitMQ)', type: 'semantic', sem: 0.74 }
+];
+let simDes = [
+  { name: 'Docker / Kubernetes', type: 'missing', sem: 0.45 },
+  { name: 'OpenTelemetry', type: 'semantic', sem: 0.68 }
+];
+let simGlobal = 0.80;
+
+function renderRules() {
+  document.getElementById('sec-rules').innerHTML = `
+    <h2 class="section-title">Regras de Negócio (RN01 – RN16) & Simulador</h2>
+    <p class="section-sub">Invariantes de domínio, conformidade LGPD (Art. 20) e cálculo transparente de Match Score.</p>
+
+    <div class="sim-box no-print" style="margin-bottom:24px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+        <div>
+          <h3 style="font-size:16px;font-weight:800;">Simulador Interativo de Match Score (RN05 – RN07)</h3>
+          <p style="font-size:12px;font-family:var(--font-mono);color:var(--text-muted);margin-top:2px;">FinalScore = (0.50 × Obrigatórias + 0.20 × Desejáveis + 0.30 × Global) × 100</p>
+        </div>
+        <div style="text-align:right;">
+          <div id="sim-final" class="sim-score">0.0%</div>
+          <div id="sim-tier" style="font-size:11.5px;font-weight:700;margin-top:4px;"></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:8px;">Skills Obrigatórias (50%)</div>
+          <div id="sim-req-list" class="stack-gap" style="gap:8px;"></div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:8px;">Skills Desejáveis (20%)</div>
+          <div id="sim-des-list" class="stack-gap" style="gap:8px;"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding-top:12px;border-top:1px solid var(--border);">
+        <div style="flex:1;min-width:240px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:4px;">
+            <span>Similaridade Semântica Global Vaga ↔ Currículo (30%)</span>
+            <strong id="sim-glob-lbl" style="font-family:var(--font-mono);color:var(--accent);">0.80</strong>
+          </div>
+          <input type="range" min="0" max="1" step="0.01" value="${simGlobal}" oninput="simGlobal=parseFloat(this.value);updateSim();" style="width:100%;accent-color:var(--primary);" />
+        </div>
+        <div id="sim-math" style="font-family:var(--font-mono);font-size:11.5px;background:var(--surface);padding:8px 12px;border-radius:10px;border:1px solid var(--border);"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      ${BUSINESS_RULES.map(r => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="badge badge-primary" style="font-family:var(--font-mono);">${r.id}</span>
+            <span class="badge badge-neutral">${r.group}</span>
+          </div>
+          <h4 style="font-size:13.5px;font-weight:700;margin-bottom:4px;">${r.title}</h4>
+          <p style="font-size:12.5px;color:var(--text-muted);">${r.desc}</p>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  updateSim();
+}
+
+function scoreSkill(s) {
+  if (s.type === 'exact') return 1.0;
+  if (s.type === 'inferred') return 0.85;
+  if (s.type === 'semantic') return Math.min(0.95, Math.max(0.55, s.sem));
+  return 0.0;
+}
+
+function updateSim() {
+  const renderList = (arr, kind) => arr.map((s, i) => `
+    <div class="sim-row">
+      <strong>${s.name}</strong>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <select class="sim-select" onchange="setSimSkill('${kind}',${i},'type',this.value)">
+          <option value="exact" ${s.type==='exact'?'selected':''}>Exact/Alias (1.00)</option>
+          <option value="inferred" ${s.type==='inferred'?'selected':''}>Inferred ESCO (0.85)</option>
+          <option value="semantic" ${s.type==='semantic'?'selected':''}>Semantic (0.55–0.95)</option>
+          <option value="missing" ${s.type==='missing'?'selected':''}>Missing (0.00)</option>
+        </select>
+        ${s.type==='semantic' ? `<input type="number" min="0.55" max="0.95" step="0.01" value="${s.sem}" onchange="setSimSkill('${kind}',${i},'sem',parseFloat(this.value))" class="sim-select" style="width:62px;font-family:var(--font-mono);" />` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('sim-req-list').innerHTML = renderList(simReq, 'req');
+  document.getElementById('sim-des-list').innerHTML = renderList(simDes, 'des');
+
+  const reqAvg = simReq.reduce((a, s) => a + scoreSkill(s), 0) / simReq.length;
+  const desAvg = simDes.reduce((a, s) => a + scoreSkill(s), 0) / simDes.length;
+  const total = (0.50 * reqAvg + 0.20 * desAvg + 0.30 * simGlobal) * 100;
+
+  document.getElementById('sim-final').textContent = total.toFixed(1) + '%';
+  document.getElementById('sim-glob-lbl').textContent = simGlobal.toFixed(2);
+  document.getElementById('sim-math').textContent = `Obrig: ${(reqAvg*100).toFixed(0)}% (×0.5) + Desej: ${(desAvg*100).toFixed(0)}% (×0.2) + Glob: ${(simGlobal*100).toFixed(0)}% (×0.3)`;
+  const tier = total >= 80 ? 'Alta Aderência (Destaque)' : total >= 60 ? 'Aderência Moderada (Revisar Evidências)' : 'Baixa Aderência (Gaps Críticos)';
+  document.getElementById('sim-tier').textContent = tier;
+}
+function setSimSkill(kind, idx, field, val) { (kind === 'req' ? simReq : simDes)[idx][field] = val; updateSim(); }
+
+// ============================================================================
+// SECTION 5: DATABASE
+// ============================================================================
+function renderDatabase() {
+  document.getElementById('sec-database').innerHTML = `
+    <h2 class="section-title">Banco de Dados (PostgreSQL 17 + pgvector + EF Core 10)</h2>
+    <p class="section-sub">10 tabelas relacionais integradas com vetores <code>vector(384)</code> (HNSW), <code>jsonb</code> e recursos nativos do EF Core 10.</p>
+
+    <div class="table-wrap" style="margin-bottom:24px;">
+      <table>
+        <thead><tr><th>Tabela</th><th>Propósito</th><th>Colunas & Índices Principais</th></tr></thead>
+        <tbody>
+          ${DB_TABLES.map(t => `<tr><td><strong style="font-family:var(--font-mono);color:var(--primary);">${t.name}</strong></td><td>${t.desc}</td><td style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">${t.cols}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="stack-gap">
+      <div class="code-card">
+        <div class="code-header"><span>DDL SQL Completo (PostgreSQL 17 + pgvector)</span><button class="btn btn-sm no-print" onclick="copyText(SQL_DDL,'DDL SQL copiado!')">Copiar SQL</button></div>
+        <pre>${esc(SQL_DDL)}</pre>
+      </div>
+      <div class="grid-2">
+        <div class="code-card">
+          <div class="code-header"><span>C# 14: Entidade com field + Máquina de Estados</span><button class="btn btn-sm no-print" onclick="copyText(CS14_ENTITY,'Código C# 14 copiado!')">Copiar</button></div>
+          <pre>${esc(CS14_ENTITY)}</pre>
+        </div>
+        <div class="code-card">
+          <div class="code-header"><span>EF Core 10: Named Query Filters + ToJson()</span><button class="btn btn-sm no-print" onclick="copyText(EFCORE10_DBCONTEXT,'DbContext copiado!')">Copiar</button></div>
+          <pre>${esc(EFCORE10_DBCONTEXT)}</pre>
+        </div>
+        <div class="code-card">
+          <div class="code-header"><span>EF Core 10: Busca Híbrida (CosineDistance + LeftJoin)</span><button class="btn btn-sm no-print" onclick="copyText(EFCORE10_HYBRID,'Query híbrida copiada!')">Copiar</button></div>
+          <pre>${esc(EFCORE10_HYBRID)}</pre>
+        </div>
+        <div class="code-card">
+          <div class="code-header"><span>EF Core 10: SaveChangesInterceptor (Auditoria)</span><button class="btn btn-sm no-print" onclick="copyText(EFCORE10_INTERCEPTOR,'Interceptor copiado!')">Copiar</button></div>
+          <pre>${esc(EFCORE10_INTERCEPTOR)}</pre>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// SECTION 6: UML
+// ============================================================================
+function renderUML() {
+  const d = UML_DIAGRAMS[state.activeUml] || UML_DIAGRAMS.arch;
+  const code = state.activeUmlCode === 'mermaid' ? d.mermaid : d.plantuml;
+
+  document.getElementById('sec-uml').innerHTML = `
+    <h2 class="section-title">Diagramas UML & Arquitetura (5 Diagramas)</h2>
+    <p class="section-sub">SVGs vetoriais renderizados offline + códigos Mermaid e PlantUML prontos para colar no README.</p>
+
+    <div class="pills no-print">
+      ${Object.keys(UML_DIAGRAMS).map(k => `<button class="pill ${state.activeUml === k ? 'active' : ''}" onclick="setUml('${k}')">${UML_DIAGRAMS[k].title}</button>`).join('')}
+    </div>
+
+    <div class="card stack-gap">
+      <div>
+        <h3 style="font-size:16px;font-weight:800;">${d.title}</h3>
+        <p style="font-size:12.5px;color:var(--text-soft);margin-top:2px;">${d.desc}</p>
+      </div>
+      <div class="svg-stage">${d.svg}</div>
+      <div class="code-card">
+        <div class="code-header">
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm ${state.activeUmlCode==='mermaid'?'btn-primary':''}" onclick="setUmlCode('mermaid')">Mermaid</button>
+            <button class="btn btn-sm ${state.activeUmlCode==='plantuml'?'btn-primary':''}" onclick="setUmlCode('plantuml')">PlantUML</button>
+          </div>
+          <button class="btn btn-sm no-print" onclick="copyText(UML_DIAGRAMS['${state.activeUml}']['${state.activeUmlCode}'],'Diagrama copiado!')">Copiar Código</button>
+        </div>
+        <pre>${esc(code)}</pre>
+      </div>
+    </div>
+  `;
+}
+function setUml(k) { state.activeUml = k; saveState(); renderUML(); }
+function setUmlCode(c) { state.activeUmlCode = c; saveState(); renderUML(); }
+
+// ============================================================================
+// SECTION 7: CONTRACTS & DOCKER
+// ============================================================================
+function renderContracts() {
+  const t = state.activeContract;
+  document.getElementById('sec-contracts').innerHTML = `
+    <h2 class="section-title">Contratos de API (REST + SSE) & Mensageria (RabbitMQ 4)</h2>
+    <p class="section-sub">Rotas públicas ASP.NET Core 10, rotas internas FastAPI, eventos RabbitMQ e <code>docker-compose.yml</code> atualizado.</p>
+
+    <div class="pills no-print">
+      <button class="pill ${t==='dotnet'?'active':''}" onclick="setContract('dotnet')">1. ASP.NET Core 10 (/api/v1)</button>
+      <button class="pill ${t==='fastapi'?'active':''}" onclick="setContract('fastapi')">2. FastAPI Interna (/internal/v1)</button>
+      <button class="pill ${t==='rabbit'?'active':''}" onclick="setContract('rabbit')">3. Eventos RabbitMQ + DLQ</button>
+      <button class="pill ${t==='docker'?'active':''}" onclick="setContract('docker')">4. docker-compose.yml (.NET 10)</button>
+    </div>
+
+    ${t === 'dotnet' ? `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Método</th><th>Rota</th><th>Role</th><th>Status</th><th>Descrição</th></tr></thead>
+          <tbody>
+            ${DOTNET_ENDPOINTS.map(e => `<tr><td><span class="badge badge-primary" style="font-family:var(--font-mono);">${e.m}</span></td><td style="font-family:var(--font-mono);">${e.r}</td><td>${e.role}</td><td style="font-family:var(--font-mono);">${e.st}</td><td>${e.d}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : ''}
+
+    ${t === 'fastapi' ? `
+      <div class="card stack-gap">
+        <h3 style="font-size:15px;font-weight:700;">Endpoints Internos FastAPI (Rede Privada :8000)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Método</th><th>Rota</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge badge-sky">GET</span></td><td style="font-family:var(--font-mono);">/health</td><td>Verifica modelos MiniLM e Cross-Encoder carregados em RAM.</td></tr>
+              <tr><td><span class="badge badge-accent">POST</span></td><td style="font-family:var(--font-mono);">/internal/v1/embeddings</td><td>Recebe <code>{"text": "..."}</code> e retorna <code>{"embedding": [384 floats]}</code>.</td></tr>
+              <tr><td><span class="badge badge-accent">POST</span></td><td style="font-family:var(--font-mono);">/internal/v1/analyze-resume</td><td>Baixa PDF do MinIO, roda PyMuPDF + MiniLM + Cross-Encoder e retorna breakdown.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ` : ''}
+
+    ${t === 'rabbit' ? `
+      <div class="code-card">
+        <div class="code-header"><span>Contratos RabbitMQ 4 (Idempotentes + CorrelationId + DLQ)</span><button class="btn btn-sm no-print" onclick="copyText(RABBIT_JSON,'Eventos copiados!')">Copiar JSON</button></div>
+        <pre>${esc(RABBIT_JSON)}</pre>
+      </div>
+    ` : ''}
+
+    ${t === 'docker' ? `
+      <div class="code-card">
+        <div class="code-header"><span>docker-compose.yml (.NET 10 LTS + Postgres 17 + RabbitMQ 4 + MinIO + FastAPI)</span><button class="btn btn-sm no-print" onclick="copyText(DOCKER_COMPOSE,'docker-compose.yml copiado!')">Copiar YAML</button></div>
+        <pre>${esc(DOCKER_COMPOSE)}</pre>
+      </div>
+    ` : ''}
+  `;
+}
+function setContract(c) { state.activeContract = c; saveState(); renderContracts(); }
+
+// ============================================================================
+// GLOBAL SEARCH & EXPORT SPEC.MD
+// ============================================================================
+function initSearch() {
+  const input = document.getElementById('global-search');
+  const box = document.getElementById('search-results');
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    if (q.length < 2) { box.classList.remove('open'); return; }
+    const hits = [];
+    ROADMAP_DAYS.forEach(d => { if (`dia ${d.day} ${d.title} ${d.study} ${d.code}`.toLowerCase().includes(q)) hits.push({ sec: 'roadmap', label: `Dia ${d.day}: ${d.title}`, tag: 'Tracker', day: d.day }); });
+    SRS_RF.forEach(r => { if (`${r.id} ${r.title} ${r.proc}`.toLowerCase().includes(q)) hits.push({ sec: 'srs', label: `${r.id}: ${r.title}`, tag: 'SRS' }); });
+    BUSINESS_RULES.forEach(r => { if (`${r.id} ${r.title} ${r.desc}`.toLowerCase().includes(q)) hits.push({ sec: 'rules', label: `${r.id}: ${r.title}`, tag: 'RN' }); });
+    DB_TABLES.forEach(t => { if (`${t.name} ${t.desc}`.toLowerCase().includes(q)) hits.push({ sec: 'database', label: `Tabela: ${t.name}`, tag: 'DB' }); });
+    box.innerHTML = hits.length ? hits.slice(0, 10).map(h => `<button class="search-hit" onclick="jumpTo('${h.sec}',${h.day||'null'})"><span>${esc(h.label)}</span><span class="badge badge-primary">${h.tag}</span></button>`).join('') : `<div style="padding:12px;font-size:12px;color:var(--text-soft);">Nenhum resultado encontrado.</div>`;
+    box.classList.add('open');
+  });
+  document.addEventListener('click', e => { if (!input.contains(e.target) && !box.contains(e.target)) box.classList.remove('open'); });
+}
+
+function jumpTo(sec, day) {
+  document.getElementById('search-results').classList.remove('open');
+  document.getElementById('global-search').value = '';
+  if (day) { state.roadmapPhase = 'all'; state.roadmapStatus = 'all'; state.roadmapQuery = ''; }
+  switchSection(sec);
+  if (day) {
+    renderRoadmap();
+    setTimeout(() => {
+      document.getElementById('day-card-' + day)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('day-body-' + day)?.classList.add('open');
+    }, 80);
+  }
+}
+
+function downloadSpecMd() {
+  let md = `# TalentVector ATS — Especificação Técnica (SRS) & Roteiro 50 Dias (.NET 10 LTS + FastAPI)\n\n`;
+  md += `**Stack:** .NET 10 LTS | C# 14 | ASP.NET Core 10 | EF Core 10 | PostgreSQL 17 + pgvector | RabbitMQ 4 | MinIO | FastAPI (Python 3.12+ & uv).\n\n`;
+  md += `## 1. Monorepo\n\`\`\`text\n${MONOREPO_TREE}\n\`\`\`\n\n`;
+  md += `## 2. Requisitos Funcionais (RF01–RF18)\n`;
+  SRS_RF.forEach(r => md += `- **${r.id} (${r.prio}) — ${r.title}** [${r.actor}]: ${r.proc} *Saída:* ${r.output}\n`);
+  md += `\n## 3. Requisitos Não-Funcionais (RNF01–RNF08)\n`;
+  SRS_RNF.forEach(r => md += `- **${r.id} (${r.cat})**: ${r.desc}\n`);
+  md += `\n## 4. Regras de Negócio (RN01–RN16)\n`;
+  BUSINESS_RULES.forEach(r => md += `- **${r.id} (${r.group}) — ${r.title}**: ${r.desc}\n`);
+  md += `\n## 5. DDL SQL (PostgreSQL 17 + pgvector)\n\`\`\`sql\n${SQL_DDL}\n\`\`\`\n\n`;
+  md += `## 6. Diagramas Mermaid\n`;
+  Object.values(UML_DIAGRAMS).forEach(d => md += `### ${d.title}\n\`\`\`mermaid\n${d.mermaid}\n\`\`\`\n\n`);
+  md += `## 7. Contratos RabbitMQ & Docker Compose\n\`\`\`json\n${RABBIT_JSON}\n\`\`\`\n\n\`\`\`yaml\n${DOCKER_COMPOSE}\n\`\`\`\n\n`;
+  md += `## 8. Roteiro Diário (50 Dias — 1h/dia)\n`;
+  ROADMAP_DAYS.forEach(d => {
+    md += `### [${state.completedDays[d.day] ? 'x' : ' '}] Dia ${String(d.day).padStart(2, '0')} (${d.stage}): ${d.title}\n`;
+    md += `- **Estudo Prévio:** ${d.study}\n- **Codar (1h):** ${d.code}\n- **DoD:** ${d.dod}\n`;
+    if (d.linkedin) md += `- **Post LinkedIn:** ${d.linkedin}\n`;
+    if (state.dayNotes[d.day]) md += `- **Minhas Notas:** ${state.dayNotes[d.day]}\n`;
+    md += `\n`;
+  });
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'SPEC.md';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('SPEC.md (.NET 10 LTS) baixado!');
+}
+
+function openSidebar() { document.getElementById('sidebar').classList.add('open'); document.getElementById('sidebar-backdrop').classList.add('open'); }
+function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebar-backdrop').classList.remove('open'); }
+
+// ============================================================================
+// INIT
+// ============================================================================
+window.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  renderNav();
+  renderOverview();
+  renderRoadmap();
+  renderSRS();
+  renderRules();
+  renderDatabase();
+  renderUML();
+  renderContracts();
+  updateProgress();
+  initSearch();
+
+  document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('sec-' + state.activeSection)?.classList.add('active');
+
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    saveState();
+  });
+  document.getElementById('mobile-menu-btn').addEventListener('click', openSidebar);
+  document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
+  document.getElementById('btn-export-md').addEventListener('click', downloadSpecMd);
+  document.getElementById('btn-print-pdf').addEventListener('click', () => window.print());
+
+  // Export/Import Progress JSON
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const data = { completedDays: state.completedDays, completedPrereqs: state.completedPrereqs, dayNotes: state.dayNotes };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'talentvector-net10-progress.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Progresso JSON exportado!');
+  });
+  const fileInput = document.getElementById('import-json-input');
+  document.getElementById('btn-import-json').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (parsed.completedDays) state.completedDays = parsed.completedDays;
+        if (parsed.completedPrereqs) state.completedPrereqs = parsed.completedPrereqs;
+        if (parsed.dayNotes) state.dayNotes = parsed.dayNotes;
+        saveState(); renderOverview(); renderRoadmap();
+        showToast('Progresso importado com sucesso!');
+      } catch { showToast('Arquivo JSON inválido.'); }
+    };
+    reader.readAsText(file);
+    fileInput.value = '';
+  });
+
+  // Reset Modal
+  const modal = document.getElementById('reset-modal');
+  document.getElementById('btn-reset').addEventListener('click', () => modal.classList.add('open'));
+  document.getElementById('cancel-reset').addEventListener('click', () => modal.classList.remove('open'));
+  document.getElementById('confirm-reset').addEventListener('click', () => {
+    state.completedDays = {}; state.completedPrereqs = {}; state.dayNotes = {};
+    saveState(); renderOverview(); renderRoadmap();
+    modal.classList.remove('open');
+    showToast('Progresso resetado!');
+  });
+});
+</script>
+</body>
+</html>
